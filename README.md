@@ -2,6 +2,7 @@
 
 A free and open-source school learning system, built in Sri Lanka by [Eudora Technology](https://eudora.lk).
 Live at **[eschool.edu.lk](https://eschool.edu.lk)** for Grades 1 to 5, in Sinhala, Tamil and English.
+The library and past papers also cover Grades 6 to 13.
 
 ## What it does
 
