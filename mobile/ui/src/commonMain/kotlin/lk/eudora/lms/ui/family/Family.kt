@@ -222,7 +222,7 @@ fun ParentPlans(who: Who, children: List<User>) {
             SectionTitle(keyed("pay.who", "Who has a plan"))
             pay.access.forEach { a ->
                 Line(a.name, when {
-                    a.government -> keyed("pay.free", "Free (government school)")
+                    a.government -> keyed("pay.free", "Free (school)")
                     a.until != null -> keyedF("pay.until", "Open", formatDay(a.until!!))
                     else -> keyed("pay.none", "No plan")
                 })

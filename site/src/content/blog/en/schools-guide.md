@@ -1,6 +1,6 @@
 ---
 title: "Bringing your school or tuition class to Smart School"
-description: "How schools and tuition classes use Smart School: their own space, join requests, roles, settings per school, syllabus frameworks per grade, and free use planned for government schools."
+description: "How schools and tuition classes use Smart School: their own space, join requests, roles, settings per school, syllabus frameworks per grade, and free use for all schools."
 date: 2026-12-13
 photo: schools
 feature: schools
@@ -37,7 +37,7 @@ A tuition teacher can start a class without a school, invite pupils and parents,
 
 ## Cost
 
-Schools funded by the government are planned to use Smart School free. Private schools, tuition classes and families can choose paid plans.
+All schools, government and private, use Smart School free. Tuition classes and families can choose paid plans.
 
 ## Getting started
 

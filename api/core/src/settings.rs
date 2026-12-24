@@ -64,7 +64,7 @@ pub fn registry() -> Vec<SettingDef> {
         def("signup.teacherOpen", Kind::Bool, json!(true), vec![], false, "signup",
             "Teachers can sign up", "ගුරුවරුන්ට ලියාපදිංචි විය හැක", "Let teachers create their own accounts.", "ගුරුවරුන්ට තමන්ගේම ගිණුම් සෑදීමට ඉඩ දෙන්න."),
         def("pay.locked", Kind::List, json!([]), vec![json!("ask"), json!("papers")], false, "pay",
-            "Features that need a plan", "සැලසුමක් අවශ්‍ය අංග", "Empty: everything is free. Government schools never pay.", "හිස් නම්: සියල්ල නොමිලේ. රජයේ පාසල් කිසිවිටෙක ගෙවන්නේ නැත."),
+            "Features that need a plan", "සැලසුමක් අවශ්‍ය අංග", "Empty: everything is free. Schools never pay.", "හිස් නම්: සියල්ල නොමිලේ. පාසල් කිසිවිටෙක ගෙවන්නේ නැත."),
         def("ui.background", Kind::Enum, json!("none"), BACKGROUNDS.iter().map(|b| json!(b)).collect(), true, "ui",
             "Background photo", "පසුබිම් ඡායාරූපය", "A soft photo behind every page. Each person can change it on their own device.", "සෑම පිටුවක් පිටුපසම මෘදු ඡායාරූපයක්. එක් එක් අයට තම උපාංගයේ එය වෙනස් කළ හැක."),
         def("ui.textSize", Kind::Enum, json!("m"), ["s", "m", "l", "xl"].iter().map(|b| json!(b)).collect(), true, "ui",

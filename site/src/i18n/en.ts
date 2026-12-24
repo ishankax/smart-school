@@ -53,7 +53,7 @@ const en = {
     catalogueCta: 'Browse the syllabus and library',
     faqH: 'Questions parents ask',
     faq: [
-      { q: 'Is Smart School free?', a: 'Signing up, browsing the syllabus and library titles and the core screens are free. Some learning parts are in paid plans for families and classes; schools funded by the government are planned to be free.' },
+      { q: 'Is Smart School free?', a: 'Signing up, browsing the syllabus and library titles and the core screens are free. Some learning parts are in paid plans for families and classes; all schools use Smart School free.' },
       { q: 'Which grades does it cover?', a: 'Lessons, games and practice are built for Grades 1 to 5. The library and past papers also hold documents for Grades 6 to 13.' },
       { q: 'Do I need to install an app?', a: 'No. It opens in Chrome or any browser on a phone, tablet or computer. An Android app is being prepared too.' },
       { q: 'Can two parents follow the same child?', a: 'Yes. One parent makes the child account and shares its link code; the other parent adds the code and sees the same progress.' },
@@ -256,7 +256,7 @@ const en = {
       name: 'For schools and tuition classes', short: 'Classes, teachers, join requests, roles and settings.',
       title: 'Smart School for schools and tuition classes in Sri Lanka',
       description: 'Run classes and teachers, approve join requests, give roles, and choose settings, syllabus frameworks and looks for your school.',
-      lead: 'A school or tuition class gets its own space: classes and teachers, join requests to approve, roles to give, and settings for everything from the syllabus framework per grade to the look children see. Government schools are planned to use it free.',
+      lead: 'A school or tuition class gets its own space: classes and teachers, join requests to approve, roles to give, and settings for everything from the syllabus framework per grade to the look children see. It is free for all schools.',
       points: [
         { h: 'Join requests', p: 'Teachers and parents ask to join; school admins approve.' },
         { h: 'Roles', p: 'School admin, teacher, parent and student, with principal and zonal roles ready.' },
@@ -264,7 +264,7 @@ const en = {
         { h: 'Reports', p: 'Activity by class and teacher.' },
       ],
       steps: [{ h: 'Register the school', p: 'Or a tuition class.' }, { h: 'Invite teachers', p: 'And approve requests.' }, { h: 'Set it up', p: 'Choose frameworks and settings.' }],
-      faq: [{ q: 'Is it free for government schools?', a: 'The plan is that schools funded by the government use Smart School free. Contact us to join.' }],
+      faq: [{ q: 'Is it free for schools?', a: 'Yes. Smart School is free for all schools, government and private. Contact us to join.' }],
     },
     safety: {
       name: 'Safety and privacy', short: 'Picture PINs, no ads, family-only visibility, delete any time.',
@@ -358,7 +358,7 @@ const en = {
     sections: [
       { h: 'Why we build it', p: 'Primary education in Sri Lanka is moving to a new framework. Teachers still plan from the printed guide, children learn from the printed textbook, and practical work is the part most often skipped. Smart School puts the whole syllabus, the books, the plan, the practicals, assessment and communication in one place.' },
       { h: 'For every classroom', p: 'It works in a classroom with a smart board, in a classroom with only a chalk board, and at home on a shared family phone with a weak signal.' },
-      { h: 'Free where it matters', p: 'Schools funded by the government are planned to use Smart School free. Private schools, tuition classes and families can choose paid plans.' },
+      { h: 'Free where it matters', p: 'All schools use Smart School free. Tuition classes and families can choose paid plans.' },
       { h: 'Made with care', p: 'Content follows the NIE syllabus. Lessons have a review status, AI-drafted content is labelled, and teachers can flag anything that looks wrong.' },
     ],
   },

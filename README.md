@@ -17,7 +17,7 @@ Live at **[eschool.edu.lk](https://eschool.edu.lk)** for Grades 1 to 5, in Sinha
 
 ## For schools and governments
 
-The plan is that government-funded schools use the hosted service free. The code is MIT licensed, so an
+All schools, government and private, use the hosted service free. The code is MIT licensed, so an
 education authority or school can also run its own copy and load its own curriculum.
 My goal is a system a national school network can adopt. To talk about that, use
 [eschool.edu.lk](https://eschool.edu.lk).

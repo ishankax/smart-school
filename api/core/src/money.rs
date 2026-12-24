@@ -25,8 +25,8 @@ pub fn format_key(key: &str) -> String {
 }
 
 /// True when `feature` needs a plan the child does not have.
-pub fn locked(feature: &str, locked_features: &[String], government: bool, entitled: bool) -> bool {
-    !government && !entitled && locked_features.iter().any(|f| f == feature)
+pub fn locked(feature: &str, locked_features: &[String], school: bool, entitled: bool) -> bool {
+    !school && !entitled && locked_features.iter().any(|f| f == feature)
 }
 
 /// File extension for an allowed slip (JPEG, PNG or PDF, up to SLIP_MAX bytes).
@@ -63,7 +63,7 @@ mod tests {
     }
 
     #[test]
-    fn only_listed_features_lock_and_government_schools_and_payers_are_open() {
+    fn only_listed_features_lock_and_schools_and_payers_are_open() {
         let list = vec!["ask".to_string()];
         assert!(locked("ask", &list, false, false));
         assert!(!locked("ask", &list, false, true));

@@ -86,9 +86,11 @@ async fn paid_until(cx: &Cx, user: i64) -> Result<Option<i64>> {
     Ok(r.and_then(|r| r.until))
 }
 
-async fn government(cx: &Cx, user: i64) -> Result<bool> {
+/// Every school uses the platform free; tuition classes and families pay for locked features.
+/// The API keeps the field name `government` because the Android app reads it.
+async fn school_member(cx: &Cx, user: i64) -> Result<bool> {
     let r: Option<One> = db(cx)?
-        .prepare("SELECT 1 AS one FROM memberships m JOIN orgs o ON o.id = m.org_id WHERE m.user_id = ?1 AND m.status = 'active' AND o.funding = 'government' LIMIT 1")
+        .prepare("SELECT 1 AS one FROM memberships m JOIN orgs o ON o.id = m.org_id WHERE m.user_id = ?1 AND m.status = 'active' AND o.type = 'school' LIMIT 1")
         .bind(&[n(user)])?
         .first(None)
         .await?;
@@ -121,7 +123,7 @@ pub(crate) async fn is_locked(cx: &Cx, user: i64, feature: &str) -> Result<bool>
         return Ok(false);
     }
     let entitled = paid_until(cx, user).await?.is_some_and(|u| u > now());
-    Ok(locked(feature, &list, government(cx, user).await?, entitled))
+    Ok(locked(feature, &list, school_member(cx, user).await?, entitled))
 }
 
 /// Gives the order's product to its child, or to each linked child (up to FAMILY_MAX) for a family product.
@@ -160,7 +162,7 @@ async fn overview(req: Request, cx: Cx) -> Result<Response> {
     people.insert(0, Kid { id: me.id, name: me.name.clone() });
     let mut access = Vec::new();
     for k in &people {
-        access.push(json!({ "id": k.id, "name": k.name, "until": paid_until(&cx, k.id).await?, "government": government(&cx, k.id).await? }));
+        access.push(json!({ "id": k.id, "name": k.name, "until": paid_until(&cx, k.id).await?, "government": school_member(&cx, k.id).await? }));
     }
     #[derive(Deserialize, serde::Serialize)]
     struct Order { id: i64, product: String, method: String, status: String, #[serde(rename = "amountLkr")] amount_lkr: i64, note: Option<String>, #[serde(rename = "createdAt")] created_at: i64 }
