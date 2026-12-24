@@ -1,0 +1,15 @@
+---
+import { Icon } from 'astro-icon/components';
+import { dict } from '../i18n';
+import type { Lang } from '../data/site';
+interface Props { lang: Lang; f: { slug: string; icon: string; tone: string } }
+const { lang, f } = Astro.props;
+const t = dict(lang);
+const x = (t.features as any)[f.slug];
+---
+<a href={`/${lang}/features/${f.slug}/`} class={`tone-${f.tone} group card spot flex flex-col gap-3 p-5 transition duration-300 hover:-translate-y-1 hover:shadow-[0_26px_50px_-30px_rgba(15,42,46,.6)]`}>
+  <span class="icon-tile transition duration-500 group-hover:rotate-[-8deg] group-hover:scale-110"><Icon name={f.icon} class="h-8 w-8" /></span>
+  <span class="font-display text-lg font-extrabold leading-snug">{x.name}</span>
+  <span class="text-sm text-soft">{x.short}</span>
+  <span class="mt-auto inline-flex items-center gap-1 text-sm font-extrabold" style="color:var(--tone)">{t.ui.readMore}<Icon name="ph:arrow-right-bold" class="h-4 w-4 transition group-hover:translate-x-1" /></span>
+</a>

@@ -1,0 +1,18 @@
+---
+import Base from '../../layouts/Base.astro';
+import credits from '../../data/photos.json';
+import { type Lang } from '../../data/site';
+import { dict, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const lang = Astro.params.lang as Lang;
+const t = dict(lang);
+const rows = Object.entries(credits as Record<string, { title?: string; author?: string; license?: string; source?: string }>);
+---
+<Base lang={lang} title={t.credits.title} description={t.credits.description}>
+  <article class="wrap max-w-4xl py-12">
+    <h1 class="font-display text-4xl font-extrabold">{t.credits.h1}</h1><p class="mt-3 text-soft">{t.credits.lead}</p>
+    <ul class="mt-8 divide-y divide-line card">
+      {rows.map(([k, c]) => <li class="p-4 text-sm"><a class="font-bold text-teal-700 underline" href={c.source} rel="noopener">{c.title || k}</a> · {c.author} · {c.license}</li>)}
+    </ul>
+  </article>
+</Base>

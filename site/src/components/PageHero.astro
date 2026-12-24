@@ -1,0 +1,21 @@
+---
+// Hero for inner pages: eyebrow, title, lead, optional icon; slot "visual" on the right.
+import { Icon } from 'astro-icon/components';
+interface Props { eyebrow?: string; h1: string; lead: string; icon?: string; tone?: string; crumbs?: { href: string; name: string }[] }
+const { eyebrow, h1, lead, icon, tone = 'teal', crumbs = [] } = Astro.props;
+---
+<section class={`tone-${tone} mesh relative overflow-hidden`}>
+  <div class="blob -left-24 -top-24 h-80 w-80" style="background:var(--tone-bg)" data-parallax="25"></div>
+  <div class="blob right-0 top-10 h-72 w-72 bg-sun-300" data-parallax="-20"></div>
+  <div class="wrap relative grid items-center gap-10 py-12 md:grid-cols-[1.1fr_.9fr] md:py-20">
+    <div>
+      {crumbs.length > 0 && <nav aria-label="breadcrumb" class="mb-4 flex flex-wrap items-center gap-1 text-sm font-bold text-soft">{crumbs.map((c, i) => <><a href={c.href} class="hover:text-teal-700">{c.name}</a>{i < crumbs.length - 1 && <Icon name="ph:caret-right-bold" class="h-3 w-3" />}</>)}</nav>}
+      {icon && <span class="icon-tile mb-5" data-hero-in><Icon name={icon} class="h-8 w-8" /></span>}
+      {eyebrow && <p class="eyebrow mb-4" data-hero-in>{eyebrow}</p>}
+      <h1 class="font-display text-4xl font-extrabold leading-tight sm:text-5xl" data-split>{h1}</h1>
+      <p class="mt-5 max-w-2xl text-lg leading-relaxed text-soft" data-hero-in>{lead}</p>
+      <div class="mt-7 flex flex-wrap gap-3" data-hero-in><slot name="cta" /></div>
+    </div>
+    <div class="relative" data-hero-in><slot name="visual" /></div>
+  </div>
+</section>

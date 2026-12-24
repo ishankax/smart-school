@@ -1,0 +1,10 @@
+---
+// Frame for the Worker's catalogue pages (/<lang>/learn/...): same header, footer, styles and scripts as the
+// rest of the site. The Worker fills <!--TITLE-->, <!--DESC-->, <!--HEAD--> and <!--MAIN-->.
+import Base from '../../layouts/Base.astro';
+import { type Lang } from '../../data/site';
+import { langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const lang = Astro.params.lang as Lang;
+---
+<Base lang={lang} title="" description="" shell />

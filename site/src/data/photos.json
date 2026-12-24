@@ -1,0 +1,121 @@
+{
+ "hero": {
+  "title": "School children smile",
+  "author": "Kprageeth",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:School_children_smile.jpg",
+  "color": "rgb(40,24,24)"
+ },
+ "labs": {
+  "title": "Leeds International School",
+  "author": "Leedsnp",
+  "license": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Leeds_International_School.jpg",
+  "color": "rgb(216,184,168)"
+ },
+ "teachers": {
+  "title": "Teacher in Laos",
+  "author": "Masae",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Teacher_in_Laos.jpg",
+  "color": "rgb(104,56,40)"
+ },
+ "parents": {
+  "title": "Parent helps child with homework during afternoon study session at home",
+  "author": "Shixart1985",
+  "license": "CC BY 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Parent_helps_child_with_homework_during_afternoon_study_session_at_home.jpg",
+  "color": "rgb(40,24,24)"
+ },
+ "library": {
+  "title": "Library Facilities",
+  "author": "ManoRanjana",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Library_Facilities.jpg",
+  "color": "rgb(248,248,248)"
+ },
+ "phone-home": {
+  "title": "Boysmartphone",
+  "author": "Andi Graf",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Boysmartphone.jpg",
+  "color": "rgb(40,24,8)"
+ },
+ "students": {
+  "title": "Muslim school children Peradeniya",
+  "author": "Bergentroll",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Muslim_school_children_Peradeniya.jpg",
+  "color": "rgb(8,8,8)"
+ },
+ "schools": {
+  "title": "Somapura Maha Vidyalayam",
+  "author": "Unknown author (Wikimedia Commons)",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Somapura_Maha_Vidyalayam.JPG",
+  "color": "rgb(136,184,216)"
+ },
+ "lessons": {
+  "title": "Children, Sri Lanka - UNESCO - PHOTO0000000749 0001",
+  "author": "Dominique Roger",
+  "license": "CC BY-SA 3.0 IGO",
+  "source": "https://commons.wikimedia.org/wiki/File:Children,_Sri_Lanka_-_UNESCO_-_PHOTO0000000749_0001.tiff",
+  "color": "rgb(232,232,216)"
+ },
+ "papers": {
+  "title": "Grade Five Scholarship Exam Seminars in Sri Lanka",
+  "author": "Dinesh De Alwis",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Grade_Five_Scholarship_Exam_Seminars_in_Sri_Lanka.jpg",
+  "color": "rgb(40,40,40)"
+ },
+ "games": {
+  "title": "Kids with Education Tablet Computers",
+  "author": "Intel Free Press",
+  "license": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Kids_with_Education_Tablet_Computers.jpg",
+  "color": "rgb(104,88,56)"
+ },
+ "practice": {
+  "title": "Homework 02",
+  "author": "Kwameghana(Bright Kwame Ayisi)",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:Homework_02.jpg",
+  "color": "rgb(232,232,248)"
+ },
+ "explore": {
+  "title": "20160128 Sri Lanka 4127 Sinharaja Forest Reserve sRGB (25648600912)",
+  "author": "Dan Lundberg",
+  "license": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:20160128_Sri_Lanka_4127_Sinharaja_Forest_Reserve_sRGB_(25648600912).jpg",
+  "color": "rgb(248,248,248)"
+ },
+ "safety": {
+  "title": "Father and Daughter on Motorbike - Bandarawela - Hill Country - Sri Lanka (14141800253)",
+  "author": "Adam Jones from Kelowna, BC, Canada",
+  "license": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Father_and_Daughter_on_Motorbike_-_Bandarawela_-_Hill_Country_-_Sri_Lanka_(14141800253).jpg",
+  "color": "rgb(248,248,248)"
+ },
+ "languages": {
+  "title": "School children in Galle, Sri Lanka",
+  "author": "Owlsmcgee",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:School_children_in_Galle,_Sri_Lanka.jpg",
+  "color": "rgb(248,248,248)"
+ },
+ "features": {
+  "title": "March Madness - The bigmatch season",
+  "author": "Navod Thathsara Kankanamge",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:March_Madness_-_The_bigmatch_season.jpg",
+  "color": "rgb(248,248,248)"
+ },
+ "mobile": {
+  "title": "Child with Apple iPad",
+  "author": "Intel Free Press",
+  "license": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Child_with_Apple_iPad.jpg",
+  "color": "rgb(184,184,184)"
+ }
+}

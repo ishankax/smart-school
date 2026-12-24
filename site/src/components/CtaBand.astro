@@ -1,0 +1,20 @@
+---
+import { Icon } from 'astro-icon/components';
+import { dict } from '../i18n';
+import type { Lang } from '../data/site';
+interface Props { lang: Lang }
+const t = dict(Astro.props.lang);
+---
+<section class="wrap mt-24" data-reveal>
+  <div class="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-teal-600 via-teal-700 to-teal-900 px-6 py-14 text-center text-white sm:px-14">
+    <div class="blob -left-10 -top-16 h-64 w-64 bg-sun-400" data-parallax="20"></div>
+    <div class="blob -bottom-20 right-0 h-72 w-72 bg-indigo-500" data-parallax="-15"></div>
+    <Icon name="ph:star-four-duotone" class="float absolute right-10 top-8 hidden h-14 w-14 text-sun-300 sm:block" />
+    <h2 class="relative font-display text-3xl font-extrabold sm:text-5xl">{t.home.ctaH}</h2>
+    <p class="relative mx-auto mt-4 max-w-xl text-lg text-teal-50/90">{t.home.ctaP}</p>
+    <div class="relative mt-8 flex flex-wrap justify-center gap-3">
+      <a href="/app/#/register" class="btn btn-sun text-lg" data-track="sign_up_click">{t.home.cta1}<Icon name="ph:arrow-right-bold" class="h-5 w-5" /></a>
+      <a href="/app/#/login" class="btn !bg-white/10 text-white ring-1 ring-white/30" data-track="sign_in_click">{t.nav.signIn}</a>
+    </div>
+  </div>
+</section>

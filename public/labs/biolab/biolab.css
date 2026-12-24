@@ -1,0 +1,27 @@
+/* Biology lab (public/labs/biolab.js). Uses the app's theme tokens; style.css is not changed. */
+.biolab .btn{min-height:44px}
+.biolab .bio-exps .btn{flex:1 1 auto}
+.bio-view svg{display:block;width:100%;max-width:340px;height:auto;margin:0 auto}
+.bio-close{text-align:center}.bio-close svg{width:150px;height:150px}
+.bio-bench{display:flex;gap:10px;align-items:center}
+.bio-draw{flex:0 0 132px}.bio-draw svg{display:block;width:132px;height:auto;color:var(--ink)}
+.bio-draw [data-part]{cursor:pointer}
+.bio-knob:focus{outline:none}.bio-knob:focus .hit,.bio-knob:hover .hit{stroke:var(--primary);stroke-width:3}
+.bio-ctl{flex:1;min-width:0}.bio-ctl .slide{display:block;margin:0 0 6px}
+.bio-warn{color:var(--danger);font-size:16px}
+.bio-measure{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}
+.bio-across{width:5em;min-height:44px;font-size:18px;padding:6px 10px;border:2px solid var(--line);border-radius:10px}
+.bio-check{list-style:none;padding:0;margin:6px 0}.bio-check li{min-height:1.6em}.bio-check li.done{color:var(--ok);font-weight:700}
+.bio-notice{font-weight:600}
+.bio-done{margin:6px 0;padding-left:1.4em}.bio-done li{color:var(--ok)}
+.bio-fig svg{width:min(100%,360px)}
+.bio-safe{margin-top:12px;padding:8px 12px;border-radius:10px;background:#fff7ed;color:#7c2d12;border:1px solid #fed7aa}
+.bio-safe ul{margin:4px 0 0;padding-left:1.2em}
+.bio-scroll{overflow-x:auto}
+.bio-table{border-collapse:collapse;width:100%;font-size:14px}
+.bio-table th,.bio-table td{padding:2px;text-align:center;border-bottom:1px solid var(--line)}
+.bio-table th[scope=row]{text-align:left;font-weight:600}
+.bio-table thead th{font-size:12px;line-height:1.2}
+.bio-table .btn{min-width:44px;padding:4px;font-size:18px;font-weight:800}
+.bio-table .btn.on{background:var(--muted)}
+.bio-mark{width:1.4em;font-weight:800}

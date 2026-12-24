@@ -1,0 +1,11 @@
+-- Small device-level settings (biometric unlock, download on Wi-Fi only, ...).
+CREATE TABLE pref (
+  key TEXT NOT NULL PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+get:
+SELECT value FROM pref WHERE key = ?;
+
+put:
+INSERT OR REPLACE INTO pref (key, value) VALUES (?, ?);

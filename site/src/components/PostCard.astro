@@ -1,0 +1,21 @@
+---
+import Photo from './Photo.astro';
+import { Icon } from 'astro-icon/components';
+import { dict, fill } from '../i18n';
+import { fmtDate, type Post } from '../data/blog';
+import type { Lang } from '../data/site';
+interface Props { lang: Lang; p: Post; big?: boolean }
+const { lang, p, big = false } = Astro.props;
+const t = dict(lang);
+---
+<a href={`/${lang}/blog/${p.slug}/`} class:list={['group card spot flex overflow-hidden transition duration-300 hover:-translate-y-1', big ? 'flex-col md:flex-row' : 'flex-col']} data-tags={p.data.tags.join(' ')}>
+  <div class:list={['overflow-hidden', big ? 'md:w-1/2' : '']}>
+    <Photo name={p.data.photo} alt={p.data.title} sizes={big ? '(min-width: 768px) 560px, 100vw' : '(min-width: 1024px) 360px, 100vw'} ratio={big ? '16/10' : '16/9'} class="transition duration-700 group-hover:scale-105" />
+  </div>
+  <div class:list={['flex flex-1 flex-col gap-2 p-5', big ? 'md:p-8' : '']}>
+    <div class="flex flex-wrap gap-1">{p.data.tags.slice(0, 3).map((tag) => <span class="chip !py-0.5 !text-xs">{(t.blog.tags as Record<string, string>)[tag] || tag}</span>)}</div>
+    <h3 class:list={['font-display font-extrabold leading-snug', big ? 'text-2xl md:text-3xl' : 'text-lg']}>{p.data.title}</h3>
+    <p class:list={['text-soft', big ? '' : 'line-clamp-3 text-sm']}>{p.data.description}</p>
+    <p class="mt-auto flex items-center gap-3 pt-2 text-xs font-bold text-soft"><span class="flex items-center gap-1"><Icon name="ph:clock-duotone" class="h-4 w-4" />{fill(t.blog.minutes, { n: p.minutes })}</span><span>{fmtDate(lang, p.data.date)}</span></p>
+  </div>
+</a>

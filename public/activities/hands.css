@@ -1,0 +1,30 @@
+/* Hands-on task types of lab packs (public/activities/hands.js). Uses the app's theme tokens. */
+.hand-fig{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin:0 0 10px}
+.hand-fig svg{width:min(100%,280px);height:auto;color:var(--ink,#1f2937);background:var(--card,#fff);border-radius:14px}
+.hand-dot circle{fill:var(--card,#fff);stroke:var(--primary);stroke-width:2.5}
+.hand-dot path{stroke:var(--primary);stroke-width:1.5;fill:none;opacity:.7}.hand-dot .tip{fill:var(--primary);stroke:none}
+.hand-dot text{font:700 11px Nunito,sans-serif;fill:var(--primary)}
+.hand-dot.now circle{fill:var(--primary);animation:hand-pulse 1s infinite alternate}.hand-dot.now text{fill:#fff}
+.hand-dot.done circle{fill:var(--ok);stroke:var(--ok)}.hand-dot.done path{stroke:var(--ok)}.hand-dot.done text{fill:#fff}
+@keyframes hand-pulse{to{stroke-width:6}}
+@media (prefers-reduced-motion:reduce){.hand-dot.now circle{animation:none}}
+.hand-names{margin:0;padding-left:1.4em;min-width:8em}.hand-names li{min-height:1.6em}.hand-names li.done{color:var(--ok);font-weight:700}
+.hand-trace canvas{width:min(100%,300px);aspect-ratio:1;touch-action:none;background:var(--card,#fff);border:2px dashed var(--line,#cbd5e1);border-radius:16px;color:var(--primary);display:block;margin:0 0 8px}
+.hand-slots{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.hand-slots span{min-width:48px;min-height:48px;padding:6px 10px;border:2px dashed var(--line,#cbd5e1);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3em;font-weight:700}
+.hand-slots span.full{border-style:solid;border-color:var(--ok);color:var(--ok)}
+.hand-made{font-size:1.6em;font-weight:800;margin:0 0 8px;color:var(--ok)}
+.hand-rec{display:grid;gap:6px;margin:0 0 10px}.hand-row{display:flex;align-items:center;gap:8px}
+.hand-row span{flex:1}.hand-row b{min-width:2em;text-align:center;font-size:1.2em}.hand-row .btn{min-width:44px;min-height:44px}
+.hand-bars{display:flex;align-items:flex-end;gap:10px;height:120px;margin:0 0 10px;padding:6px;border-bottom:2px solid var(--line,#cbd5e1)}
+.hand-bars div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.hand-bars i{display:block;width:100%;max-width:44px;background:var(--primary);border-radius:6px 6px 0 0;min-height:2px}
+.hand-bars span{font-size:.85em}
+.hand-spot .act-opt.on{outline:3px solid var(--primary);outline-offset:2px}
+.lab-pack h2{margin-top:0}
+.act-num{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.act-num input{font-size:20px;min-height:48px;width:8em;border:2px solid var(--line);border-radius:10px;padding:0 10px}
+.act-num .btn{min-height:44px;min-width:44px}.act-unit{font-weight:700}
+.act-item.act-fill{display:block;line-height:1.8}
+.act-gap{display:inline-block;min-width:4em;border-bottom:3px solid var(--primary);text-align:center}
+.act-gap.full{color:var(--ok);font-weight:800}

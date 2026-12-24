@@ -1,0 +1,19 @@
+---
+// An app screenshot in a phone or desktop frame (src/assets/screens/<name>-<lang>.png, else <name>.png).
+import { Picture } from 'astro:assets';
+import { Icon } from 'astro-icon/components';
+const shots = import.meta.glob<{ default: ImageMetadata }>('../assets/screens/*.{png,jpg,webp}', { eager: true });
+interface Props { name: string; lang: string; alt: string; frame?: 'phone' | 'desk'; class?: string; eager?: boolean; tilt?: boolean }
+const { name, lang, alt, frame = 'phone', class: cls = '', eager = false, tilt = false } = Astro.props;
+const find = (n: string) => Object.entries(shots).find(([p]) => p.split('/').pop()!.replace(/\.\w+$/, '') === n)?.[1]?.default;
+const img = find(`${name}-${frame}-${lang}`) || find(`${name}-${frame}-en`) || find(`${name}-${frame}`);
+const w = frame === 'phone' ? [280, 420, 560] : [480, 800, 1200];
+---
+<figure class:list={[frame, cls]} data-tilt={tilt ? '' : undefined}>
+  {img ? (
+    <Picture src={img} alt={alt} widths={w.filter((x) => x <= img.width)} sizes={frame === 'phone' ? '280px' : '(min-width: 1024px) 640px, 100vw'}
+      formats={['avif']} fallbackFormat="webp" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+  ) : (
+    <div class="grid aspect-[9/19] place-items-center bg-teal-50 text-teal-600" role="img" aria-label={alt}><Icon name="ph:device-mobile-duotone" class="h-16 w-16" /></div>
+  )}
+</figure>

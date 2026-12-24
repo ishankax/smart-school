@@ -1,0 +1,13 @@
+/* Electronics workbench (public/labs/electronics.js): only what the shared .lab-* classes do not cover. */
+.lab .el-tools .btn,.lab .el-exps .btn{min-height:44px}
+.lab .el-val{display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:600}
+.lab .el-val select{min-height:44px;font:inherit;padding:4px 8px;border-radius:10px;border:2px solid var(--primary);background:var(--card);color:var(--ink)}
+.lab .el-hit:focus{outline:none}
+.lab .el-hit:focus-visible{fill:color-mix(in srgb,var(--primary) 22%,transparent)}
+.lab .el-flow{stroke-dasharray:1 15;animation:el-flow .9s linear infinite}
+.lab .el-paused .el-flow{animation-play-state:paused}
+@keyframes el-flow{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion:reduce){.lab .el-flow{animation:none}}
+.lab .lab-say.el-warn{padding:8px 12px;border-radius:10px;border:2px solid var(--danger);color:var(--danger);background:color-mix(in srgb,var(--danger) 8%,var(--card));font-size:16px}
+.lab .el-table{border-collapse:collapse;margin:6px 0;font-variant-numeric:tabular-nums}
+.lab .el-table th,.lab .el-table td{border:1px solid var(--line);padding:4px 10px;text-align:right}

@@ -1,0 +1,111 @@
+/* Public site styles. Tokens match the app: "Calm bright" (teal + sun) for adults, "Clay" (indigo + orange) accents
+   for the child-facing parts. Fonts are split by script (unicode-range), so a page only downloads what it shows. */
+@import "tailwindcss";
+/* Classes used by the Worker's catalogue pages (copied here by scripts/site-build.sh). */
+@source "../.rust/public_site.rs";
+@import "@fontsource-variable/nunito";
+@import "@fontsource-variable/baloo-2";
+@import "@fontsource/noto-sans-sinhala/400.css";
+@import "@fontsource/noto-sans-sinhala/700.css";
+@import "@fontsource/noto-sans-tamil/400.css";
+@import "@fontsource/noto-sans-tamil/700.css";
+
+@theme {
+  --color-teal-50: #effbfb; --color-teal-100: #d3f3f3; --color-teal-500: #14a3ad; --color-teal-600: #0e7c86; --color-teal-700: #0b636b; --color-teal-900: #063a3f;
+  --color-sun-300: #ffe08a; --color-sun-400: #ffc93c; --color-sun-500: #f5b301;
+  --color-indigo-500: #6366f1; --color-indigo-600: #4f46e5; --color-orange-500: #f97316; --color-green-600: #15803d;
+  --color-ink: #0f2a2e; --color-soft: #4d6468; --color-line: #dbe7e8; --color-paper: #f7fbfb;
+  --font-sans: "Nunito Variable", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
+  --font-display: "Baloo 2 Variable", "Noto Sans Sinhala", "Noto Sans Tamil", "Nunito Variable", system-ui, sans-serif;
+  --ease-out-back: cubic-bezier(.34,1.56,.64,1);
+}
+
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html:lang(si), html:lang(ta) { --tw-leading: 1.75; }
+body { @apply bg-paper text-ink font-sans antialiased; text-rendering: optimizeLegibility; overflow-wrap: break-word; }
+html { overflow-x: clip; }
+h1, h2, h3 { overflow-wrap: anywhere; }
+:lang(si) h1, :lang(si) h2, :lang(ta) h1, :lang(ta) h2 { letter-spacing: 0; line-height: 1.35; }
+h1, h2, h3 { font-family: var(--font-display); }
+:focus-visible { outline: 3px solid var(--color-sun-400); outline-offset: 3px; border-radius: 8px; }
+img { max-width: 100%; height: auto; }
+/* Component classes sit in the components layer, so utilities (hidden, !py-2, sm:...) can override them. */
+@layer components {
+.wrap { @apply mx-auto w-full max-w-6xl px-4 sm:px-6; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 font-extrabold transition will-change-transform; min-height: 48px; }
+.btn:active { transform: scale(.97); }
+.btn-primary { @apply bg-teal-600 text-white shadow-[0_10px_24px_-10px_rgba(14,124,134,.8)] hover:bg-teal-700; }
+.btn-sun { @apply bg-sun-400 text-ink shadow-[0_10px_24px_-12px_rgba(245,179,1,.9)] hover:bg-sun-300; }
+.btn-ghost { @apply bg-white/70 text-teal-700 ring-1 ring-line hover:bg-white; }
+.card { @apply rounded-3xl bg-white ring-1 ring-line shadow-[0_18px_40px_-28px_rgba(15,42,46,.45)]; }
+.chip { @apply inline-flex items-center gap-1 rounded-full bg-teal-50 px-3 py-1 text-sm font-bold text-teal-700; }
+.eyebrow { @apply inline-flex items-center gap-2 rounded-full bg-sun-300/60 px-3 py-1 text-sm font-extrabold text-ink; }
+.prose-lk p { @apply leading-relaxed text-soft; }
+.blob { position: absolute; border-radius: 50%; filter: blur(40px); opacity: .55; pointer-events: none; }
+.tone-teal { --tone: var(--color-teal-600); --tone-bg: #d3f3f3; }
+.tone-indigo { --tone: var(--color-indigo-600); --tone-bg: #e0e7ff; }
+.tone-orange { --tone: var(--color-orange-500); --tone-bg: #ffedd5; }
+.tone-sun { --tone: #b07d00; --tone-bg: #fff3c4; }
+.tone-green { --tone: var(--color-green-600); --tone-bg: #dcfce7; }
+.icon-tile { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: var(--tone-bg); color: var(--tone); }
+
+}
+
+/* Scroll reveal: content is visible by default (no JS, reduced motion, slow phones); motion.ts only animates
+   elements that are below the fold when it starts. */
+[data-reveal].is-pending { opacity: 0; transform: translateY(24px); }
+.marquee { display: flex; gap: 1rem; width: max-content; animation: marquee 40s linear infinite; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+.float { animation: float 6s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .marquee, .float { animation: none; }
+  [data-reveal].is-pending { opacity: 1; transform: none; }
+}
+/* Light mode for slow or low-memory devices (set by adaptive.ts): same content, cheaper effects. */
+.lite .blob { display: none; }
+.lite .card { box-shadow: none; }
+.lite [style*="backdrop-filter"], .lite .glass { backdrop-filter: none !important; }
+
+.glass { background: color-mix(in srgb, white 78%, transparent); backdrop-filter: saturate(1.6) blur(14px); }
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+details[open] .faq-plus { transform: rotate(45deg); }
+.phone { @apply relative mx-auto overflow-hidden rounded-[2.2rem] bg-ink p-2 shadow-[0_30px_60px_-30px_rgba(15,42,46,.7)]; width: min(280px, 72vw); }
+.phone img { border-radius: 1.7rem; display: block; width: 100%; }
+.desk { @apply relative overflow-hidden rounded-2xl bg-white ring-1 ring-line shadow-[0_30px_60px_-34px_rgba(15,42,46,.6)]; }
+.desk::before { content: ""; display: block; height: 28px; background: linear-gradient(#f1f5f5, #e6eeee); border-bottom: 1px solid var(--color-line);
+  -webkit-mask: radial-gradient(circle at 16px 14px, #000 4px, transparent 5px) , linear-gradient(#000,#000); }
+
+/* Blog article text. Sinhala and Tamil get more line height for their stacked letters. */
+.article { font-size: 1.075rem; line-height: 1.8; color: var(--color-ink); }
+.article h2 { font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; line-height: 1.3; margin: 2.4rem 0 .8rem; scroll-margin-top: 6rem; }
+.article h2::before { content: ""; display: block; width: 48px; height: 5px; border-radius: 5px; margin-bottom: .7rem; background: linear-gradient(90deg, var(--color-teal-500), var(--color-sun-400)); }
+.article h3 { font-weight: 800; font-size: 1.2rem; margin: 1.6rem 0 .5rem; }
+.article p { margin: 0 0 1rem; color: #26474c; }
+.article ul, .article ol { margin: 0 0 1.2rem; padding-left: 1.4rem; }
+.article ul { list-style: none; padding-left: 0; }
+.article ul > li { position: relative; padding-left: 1.8rem; margin: .45rem 0; }
+.article ul > li::before { content: "✓"; position: absolute; left: 0; top: .05rem; width: 1.3rem; height: 1.3rem; border-radius: .45rem; background: var(--color-teal-100); color: var(--color-teal-700); font-size: .8rem; font-weight: 900; display: grid; place-items: center; }
+.article ol { list-style: decimal; }
+.article ol > li { margin: .45rem 0; padding-left: .3rem; }
+.article ol > li::marker { color: var(--color-teal-600); font-weight: 900; }
+.article strong { color: var(--color-ink); }
+.article a { color: var(--color-teal-700); font-weight: 700; text-decoration: underline; }
+.article > p:first-child { font-size: 1.2rem; color: var(--color-ink); }
+:lang(si) .article, :lang(ta) .article { line-height: 1.95; }
+.toc-link[aria-current="true"] { background: var(--color-teal-50); color: var(--color-teal-700); }
+
+/* Polish: animated hero mesh, card spotlight that follows the pointer, back-to-top. */
+.mesh { background: radial-gradient(40% 50% at 20% 20%, #d3f3f3 0, transparent 70%), radial-gradient(35% 45% at 80% 30%, #ffe08a 0, transparent 70%), radial-gradient(40% 50% at 50% 90%, #e0e7ff 0, transparent 70%);
+  background-size: 140% 140%; animation: mesh 18s ease-in-out infinite alternate; }
+@keyframes mesh { 0% { background-position: 0% 0%; } 100% { background-position: 100% 100%; } }
+.spot { position: relative; isolation: isolate; }
+.spot::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--color-sun-300) 45%, transparent), transparent 70%); }
+.spot:hover::after { opacity: 1; }
+#totop.show { transform: translateY(0); }
+.wave { display: block; width: 100%; height: 48px; }
+@media (prefers-reduced-motion: reduce) { .mesh { animation: none; } }
+.lite .mesh { animation: none; }

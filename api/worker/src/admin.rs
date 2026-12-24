@@ -1,0 +1,182 @@
+//! Platform admin screens: user search and switch-off, all orgs, audit log.
+use crate::auth::{audit, require_user, User};
+use crate::ctx::{db, Ctx, Cx};
+use crate::db::{n, s};
+use crate::facts::load_actor;
+use crate::http::{fail, ok, read_json, MAX_JSON};
+use crate::tri;
+use lms_core::can::Role;
+use serde::Deserialize;
+use serde_json::{json, Value};
+use worker::{D1Database, Request, Response, Result, Router};
+
+pub fn routes(r: Router<'_, Ctx>) -> Router<'_, Ctx> {
+    r.get_async("/api/admin/users", users)
+        .post_async("/api/admin/users/:id/disable", disable)
+        .get_async("/api/admin/users/:id", user_detail)
+        .post_async("/api/admin/users/:id/edit", edit_user)
+        .post_async("/api/admin/users/:id/role", set_role)
+        .get_async("/api/admin/orgs", orgs)
+        .get_async("/api/admin/audit", audit_list)
+        .get_async("/api/admin/documents", documents)
+}
+
+pub async fn is_platform_admin(db: &D1Database, user: &User) -> Result<bool> {
+    let actor = load_actor(db, user.id).await?;
+    Ok(actor.platform_admin || actor.memberships.iter().any(|m| m.active && m.role == Role::PlatformAdmin))
+}
+
+/// The signed-in platform admin, or the 401/403 response to send.
+pub(crate) async fn admin(req: &Request, cx: &Cx) -> Result<std::result::Result<User, Response>> {
+    let me = match require_user(req, cx).await? {
+        Ok(u) => u,
+        Err(r) => return Ok(Err(r)),
+    };
+    if !is_platform_admin(&db(cx)?, &me).await? {
+        return Ok(Err(fail(403, "forbidden", "Only platform admins can open this.")?));
+    }
+    Ok(Ok(me))
+}
+
+fn query(req: &Request, key: &str) -> Option<String> {
+    req.url().ok()?.query_pairs().find(|(k, _)| k == key).map(|(_, v)| v.trim().to_string()).filter(|v| !v.is_empty())
+}
+
+async fn users(req: Request, cx: Cx) -> Result<Response> {
+    tri!(admin(&req, &cx).await?);
+    let like = format!("%{}%", query(&req, "q").unwrap_or_default().replace(['%', '_'], ""));
+    let rows = db(&cx)?
+        .prepare("SELECT id, name, username, email, phone, grade, secret_kind AS secretKind, disabled, is_platform_admin AS isPlatformAdmin, last_seen AS lastSeen \
+                  FROM users WHERE name LIKE ?1 OR username LIKE ?1 OR email LIKE ?1 OR phone LIKE ?1 ORDER BY id DESC LIMIT 50")
+        .bind(&[s(&like)])?
+        .all()
+        .await?
+        .results::<Value>()?;
+    ok(&json!({ "users": rows }))
+}
+
+#[derive(Deserialize)]
+struct Disable {
+    disabled: bool,
+}
+
+async fn disable(mut req: Request, cx: Cx) -> Result<Response> {
+    let me = tri!(admin(&req, &cx).await?);
+    let Some(id) = cx.param("id").and_then(|v| v.parse::<i64>().ok()) else { return fail(400, "bad_input", "Bad user id.") };
+    if id == me.id {
+        return fail(400, "bad_input", "You cannot switch off your own account.");
+    }
+    let b: Disable = tri!(read_json(&mut req, MAX_JSON).await);
+    let db = db(&cx)?;
+    let mut stmts = vec![db.prepare("UPDATE users SET disabled = ?1 WHERE id = ?2").bind(&[n(b.disabled as i64), n(id)])?];
+    if b.disabled {
+        stmts.push(db.prepare("DELETE FROM sessions WHERE user_id = ?1").bind(&[n(id)])?);
+    }
+    db.batch(stmts).await?;
+    audit(&cx, me.id, if b.disabled { "user.disable" } else { "user.enable" }, &format!("user:{id}"), json!({})).await?;
+    ok(&json!({ "ok": true }))
+}
+
+async fn orgs(req: Request, cx: Cx) -> Result<Response> {
+    tri!(admin(&req, &cx).await?);
+    let rows = db(&cx)?
+        .prepare("SELECT o.id, o.type, o.parent_id AS parentId, o.name_en AS nameEn, o.name_si AS nameSi, o.status, \
+                  (SELECT COUNT(*) FROM memberships m WHERE m.org_id = o.id AND m.status = 'active') AS members, \
+                  (SELECT COUNT(*) FROM memberships m WHERE m.org_id = o.id AND m.status = 'pending') AS pending \
+                  FROM orgs o ORDER BY o.id LIMIT 500")
+        .all()
+        .await?
+        .results::<Value>()?;
+    ok(&json!({ "orgs": rows }))
+}
+
+async fn audit_list(req: Request, cx: Cx) -> Result<Response> {
+    tri!(admin(&req, &cx).await?);
+    let before = query(&req, "before").and_then(|v| v.parse::<i64>().ok()).unwrap_or(i64::MAX >> 11);
+    let rows = db(&cx)?
+        .prepare("SELECT a.id, a.actor_id AS actorId, u.name AS actorName, a.action, a.target, a.detail, a.at FROM audit_log a LEFT JOIN users u ON u.id = a.actor_id WHERE a.id < ?1 ORDER BY a.id DESC LIMIT 100")
+        .bind(&[n(before)])?
+        .all()
+        .await?
+        .results::<Value>()?;
+    ok(&json!({ "entries": rows }))
+}
+
+/// Uploaded and unfinished documents, newest first, for the library processing list.
+async fn documents(req: Request, cx: Cx) -> Result<Response> {
+    tri!(admin(&req, &cx).await?);
+    let rows = db(&cx)?
+        .prepare("SELECT d.id, d.kind, d.grade, d.lang, d.title, d.pages, d.status, d.org_id AS orgId, u.name AS uploadedBy, d.created_at AS createdAt \
+                  FROM documents d LEFT JOIN users u ON u.id = d.uploaded_by WHERE d.uploaded_by IS NOT NULL OR d.status != 'ready' ORDER BY d.created_at DESC LIMIT 100")
+        .all()
+        .await?
+        .results::<Value>()?;
+    ok(&json!({ "documents": rows }))
+}
+
+fn user_id(cx: &Cx) -> Option<i64> {
+    cx.param("id").and_then(|v| v.parse::<i64>().ok())
+}
+
+/// One person with every role they hold, for the admin's edit sheet.
+async fn user_detail(req: Request, cx: Cx) -> Result<Response> {
+    tri!(admin(&req, &cx).await?);
+    let Some(id) = user_id(&cx) else { return fail(400, "bad_input", "Bad user id.") };
+    let db = db(&cx)?;
+    let user: Option<Value> = db
+        .prepare("SELECT id, name, username, phone, email, grade, lang, secret_kind AS secretKind, disabled, is_platform_admin AS isPlatformAdmin FROM users WHERE id = ?1")
+        .bind(&[n(id)])?.first(None).await?;
+    let Some(user) = user else { return fail(404, "not_found", "No such user.") };
+    let roles: Vec<Value> = db
+        .prepare("SELECT m.org_id AS orgId, o.name_en AS orgName, o.type AS orgType, m.role, m.status FROM memberships m JOIN orgs o ON o.id = m.org_id WHERE m.user_id = ?1 ORDER BY o.name_en, m.role")
+        .bind(&[n(id)])?.all().await?.results()?;
+    ok(&json!({ "user": user, "roles": roles }))
+}
+
+#[derive(Deserialize)]
+struct Edit { name: String, grade: Option<i64>, lang: String }
+
+async fn edit_user(mut req: Request, cx: Cx) -> Result<Response> {
+    let me = tri!(admin(&req, &cx).await?);
+    let Some(id) = user_id(&cx) else { return fail(400, "bad_input", "Bad user id.") };
+    let b: Edit = tri!(read_json(&mut req, MAX_JSON).await);
+    let name = b.name.trim();
+    if name.is_empty() || name.chars().count() > 80 || !matches!(b.lang.as_str(), "si" | "en" | "ta") || b.grade.is_some_and(|g| !(1..=13).contains(&g)) {
+        return fail(400, "bad_input", "Check the name, grade and language.");
+    }
+    let grade = b.grade.map(n).unwrap_or(worker::wasm_bindgen::JsValue::NULL);
+    db(&cx)?.prepare("UPDATE users SET name = ?1, grade = ?2, lang = ?3 WHERE id = ?4").bind(&[s(name), grade, s(&b.lang), n(id)])?.run().await?;
+    audit(&cx, me.id, "user.edit", &format!("user:{id}"), json!({ "name": name, "grade": b.grade, "lang": b.lang })).await?;
+    ok(&json!({ "ok": true }))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SetRole { org_id: i64, role: String, #[serde(default)] remove: bool }
+
+/// Give or take away a role in any organisation. Platform admin itself stays owner-only.
+async fn set_role(mut req: Request, cx: Cx) -> Result<Response> {
+    let me = tri!(admin(&req, &cx).await?);
+    let Some(id) = user_id(&cx) else { return fail(400, "bad_input", "Bad user id.") };
+    let b: SetRole = tri!(read_json(&mut req, MAX_JSON).await);
+    let Some(role) = Role::parse(&b.role) else { return fail(400, "bad_input", "Unknown role.") };
+    if role == Role::PlatformAdmin {
+        return fail(403, "forbidden", "Platform admins are set by the owner only.");
+    }
+    let db = db(&cx)?;
+    let org: Option<Value> = db.prepare("SELECT id FROM orgs WHERE id = ?1").bind(&[n(b.org_id)])?.first(None).await?;
+    if org.is_none() {
+        return fail(404, "not_found", "No such organisation.");
+    }
+    if b.remove {
+        db.prepare("DELETE FROM memberships WHERE user_id = ?1 AND org_id = ?2 AND role = ?3").bind(&[n(id), n(b.org_id), s(role.as_str())])?.run().await?;
+    } else {
+        let scope = if role == Role::SchoolAdmin { "school" } else { "own" };
+        db.prepare("INSERT INTO memberships (user_id, org_id, role, scope, status, granted_by, created_at) VALUES (?1, ?2, ?3, ?4, 'active', ?5, ?6) \
+                    ON CONFLICT(user_id, org_id, role) DO UPDATE SET status = 'active', granted_by = ?5")
+            .bind(&[n(id), n(b.org_id), s(role.as_str()), s(scope), n(me.id), n(crate::db::now())])?
+            .run().await?;
+    }
+    audit(&cx, me.id, if b.remove { "membership.remove" } else { "membership.grant" }, &format!("org:{}", b.org_id), json!({ "user": id, "role": role.as_str() })).await?;
+    ok(&json!({ "ok": true }))
+}

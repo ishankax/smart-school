@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+work/
+src/.rust/
+src/assets/screens/
+src/assets/og-*.png
+public/og-*.png
+public/anim/

@@ -1,0 +1,68 @@
+# eschool.edu.lk: Smart School (working name). Rust API (api/, built on claude-ct by scripts/ct-build.sh)
+# plus a static app in public/. Deploy with Maildesk's wrangler (no npm install here; the Mac disk is tight):
+#   set -a; . ~/kiro/.secrets/cloudflare.env; set +a; ~/kiro/maildesk/node_modules/.bin/wrangler deploy
+name = "eudora-lms"
+main = "api/build/index.js"
+compatibility_date = "2026-11-17"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "eschool.edu.lk", custom_domain = true }]
+
+# Refuses a deploy whose public/ lacks the built public site (it would take the website down). Deploy with
+# scripts/deploy.sh, which builds the site on claude-ct. `npm run dev` sets ESCHOOL_DEV=1 to skip the check.
+[build]
+command = "[ -n \"$ESCHOOL_DEV\" ] || [ -f public/si/index.html ] || { echo 'public/ has no built site: use bash scripts/deploy.sh'; exit 1; }"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "404-page"
+# "/" picks the language (or the app when signed in); /<lang>/learn/* and the sitemaps are rendered from D1.
+run_worker_first = ["/api/*", "/", "/si/learn", "/si/learn/*", "/en/learn", "/en/learn/*", "/ta/learn", "/ta/learn/*", "/sitemap.xml", "/sitemap-learn-*", "/si/", "/en/", "/ta/", "/BingSiteAuth.xml", "/google*.html"]
+
+[observability]
+enabled = true
+
+# 02:30 UTC = 08:00 Sri Lanka: plan reminders, Sunday weekly reports (api/worker/src/notify.rs).
+[triggers]
+crons = ["30 2 * * *"]
+
+[vars]
+PUBLIC_FILES_URL = "https://files.eschool.edu.lk"
+# Sender for password reset codes (B7); the domain is onboarded to Email Sending.
+MAIL_FROM = "no-reply@eschool.edu.lk"
+MAIL_REPLY_TO = "support@eschool.edu.lk"
+# Platform notices (new slip to check, new school): the Owner's mailbox.
+MAIL_ADMIN = "admin@eschool.edu.lk"
+
+[ai]
+binding = "AI"
+remote = true
+
+# Email Service binding: only this sender may be used.
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["no-reply@eschool.edu.lk"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "eudora-lms"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "eudora-eschool"
+
+[[r2_buckets]]
+binding = "PUBLIC_FILES"
+bucket_name = "eudora-lms-public"
+
+# Smart board rooms (board + phone remote): one SQLite-backed Durable Object per room, see api/worker/src/room.rs.
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1-rooms"
+new_sqlite_classes = ["Room"]

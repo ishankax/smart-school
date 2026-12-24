@@ -1,0 +1,47 @@
+---
+import Base from '../../../layouts/Base.astro';
+import PageHero from '../../../components/PageHero.astro';
+import PostCard from '../../../components/PostCard.astro';
+import CtaBand from '../../../components/CtaBand.astro';
+import Photo from '../../../components/Photo.astro';
+import { Icon } from 'astro-icon/components';
+import { ORIGIN, type Lang } from '../../../data/site';
+import { dict, langPaths } from '../../../i18n';
+import { posts } from '../../../data/blog';
+export const getStaticPaths = langPaths;
+const lang = Astro.params.lang as Lang;
+const t = dict(lang);
+const list = await posts(lang);
+const [first, ...rest] = list;
+const tags = [...new Set(list.flatMap((p) => p.data.tags))];
+const ld = [{ '@context': 'https://schema.org', '@type': 'Blog', name: t.blog.title, url: `${ORIGIN}/${lang}/blog/`, inLanguage: `${lang}-LK`,
+  blogPost: list.map((p) => ({ '@type': 'BlogPosting', headline: p.data.title, url: `${ORIGIN}/${lang}/blog/${p.slug}/`, datePublished: p.data.date.toISOString().slice(0, 10) })) }];
+---
+<Base lang={lang} title={t.blog.title} description={t.blog.description} jsonld={ld}>
+  <Fragment slot="head"><link rel="alternate" type="application/rss+xml" title={t.blog.title} href={`/${lang}/blog/rss.xml`} /></Fragment>
+  <PageHero h1={t.blog.h1} lead={t.blog.lead} icon="ph:newspaper-duotone">
+    <Fragment slot="cta"><a class="btn btn-ghost" href={`/${lang}/blog/rss.xml`}><Icon name="ph:rss-duotone" class="h-5 w-5" />{t.blog.rss}</a></Fragment>
+    <div slot="visual" class="overflow-hidden rounded-[2.5rem] shadow-2xl ring-8 ring-white"><Photo name="library" alt={t.blog.h1} eager /></div>
+  </PageHero>
+  {first && (
+    <section class="wrap mt-8" data-reveal><PostCard lang={lang} p={first} big /></section>
+  )}
+  <section class="wrap mt-12">
+    <div class="flex flex-wrap gap-2" role="group" data-reveal>
+      <button type="button" class="chip !px-4 !py-2 aria-pressed:!bg-teal-600 aria-pressed:!text-white" data-tag="" aria-pressed="true">{t.blog.all}</button>
+      {tags.map((tag) => <button type="button" class="chip !px-4 !py-2 aria-pressed:!bg-teal-600 aria-pressed:!text-white" data-tag={tag} aria-pressed="false">{(t.blog.tags as Record<string, string>)[tag] || tag}</button>)}
+    </div>
+    <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" id="posts" data-reveal data-stagger>
+      {rest.map((p) => <PostCard lang={lang} p={p} />)}
+    </div>
+  </section>
+  <CtaBand lang={lang} />
+  <script>
+    // Tag filter: shows only the cards that carry the chosen tag.
+    const btns = document.querySelectorAll<HTMLButtonElement>('[data-tag]');
+    btns.forEach((b) => b.addEventListener('click', () => {
+      btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      document.querySelectorAll<HTMLElement>('#posts > a').forEach((c) => { c.hidden = !!b.dataset.tag && !(c.dataset.tags || '').split(' ').includes(b.dataset.tag!); });
+    }));
+  </script>
+</Base>

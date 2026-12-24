@@ -1,0 +1,12 @@
+---
+// "/" is answered by the Worker (signed in: /app/; else the visitor's language). This file is the fallback.
+import { LANGS } from '../data/site';
+import { LANG_NAMES } from '../i18n';
+---
+<!doctype html><html lang="si"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart School | ස්මාර්ට් පාසල | ஸ்மார்ட் பாடசாலை</title><link rel="icon" href="/logo.svg">
+<link rel="canonical" href="https://eschool.edu.lk/si/">
+<script is:inline>(function(){if(location.hash.indexOf('#/')===0){location.replace('/app/'+location.hash);return}var m=document.cookie.match(/(?:^|; )lang=(si|en|ta)/),l=m?m[1]:((navigator.language||'').slice(0,2)==='ta'?'ta':(navigator.language||'').slice(0,2)==='en'?'en':'si');location.replace('/'+l+'/')})()</script>
+</head><body style="font-family:system-ui;text-align:center;padding:3rem">
+{LANGS.map((l) => <p><a href={`/${l}/`} style="font-size:1.4rem">{LANG_NAMES[l]}</a></p>)}
+</body></html>

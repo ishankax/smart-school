@@ -1,0 +1,21 @@
+---
+// A photo from src/assets/photos (AVIF/WebP/JPEG at several widths, blurred colour while loading).
+// Missing photo: a soft illustrated tile with the feature icon, so pages never break.
+import { Picture } from 'astro:assets';
+import { Icon } from 'astro-icon/components';
+import credits from '../data/photos.json';
+const photos = import.meta.glob<{ default: ImageMetadata }>('../assets/photos/*.{jpg,jpeg,png,webp}', { eager: true });
+interface Props { name: string; alt: string; icon?: string; class?: string; widths?: number[]; sizes?: string; eager?: boolean; ratio?: string }
+const { name, alt, icon = 'ph:sparkle-duotone', class: cls = '', widths = [360, 640, 960, 1280], sizes = '(min-width: 1024px) 560px, 100vw', eager = false, ratio = '4/3' } = Astro.props;
+const hit = Object.entries(photos).find(([p]) => p.split('/').pop()!.replace(/\.\w+$/, '') === name)?.[1]?.default;
+const c = (credits as Record<string, { color?: string }>)[name];
+---
+{hit ? (
+  <Picture src={hit} alt={alt} widths={widths.filter((w) => w <= hit.width)} sizes={sizes} formats={['avif', 'webp']} fallbackFormat="jpg"
+    loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : 'auto'} decoding="async"
+    class:list={['h-full w-full object-cover', cls]} style={`aspect-ratio:${ratio};background:${c?.color || '#d3f3f3'}`} />
+) : (
+  <div class:list={['grid h-full w-full place-items-center bg-gradient-to-br from-teal-100 via-white to-sun-300/60', cls]} style={`aspect-ratio:${ratio}`} role="img" aria-label={alt}>
+    <Icon name={icon} class="h-20 w-20 text-teal-600/70" />
+  </div>
+)}

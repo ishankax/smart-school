@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import { dict } from '../i18n';
+const t = dict('si'); const e = dict('en'); const ta = dict('ta');
+---
+<Base lang="si" title={t.notFound.title} description={t.notFound.lead} noindex>
+  <section class="wrap py-24 text-center">
+    <p class="font-display text-8xl font-extrabold text-teal-600">404</p>
+    {[t, e, ta].map((d) => <div class="mt-6" lang={d.lang}><h1 class="font-display text-2xl font-extrabold">{d.notFound.h1}</h1><p class="text-soft">{d.notFound.lead} <a class="font-bold text-teal-700 underline" href={`/${d.lang}/`}>{d.nav.home}</a></p></div>)}
+  </section>
+</Base>

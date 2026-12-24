@@ -1,0 +1,36 @@
+---
+import Base from '../../../layouts/Base.astro';
+import PageHero from '../../../components/PageHero.astro';
+import Photo from '../../../components/Photo.astro';
+import Screen from '../../../components/Screen.astro';
+import CtaBand from '../../../components/CtaBand.astro';
+import { Icon } from 'astro-icon/components';
+import { FEATURES, ORIGIN, type Lang } from '../../../data/site';
+import { dict, fill, langPaths } from '../../../i18n';
+export const getStaticPaths = langPaths;
+const lang = Astro.params.lang as Lang;
+const t = dict(lang);
+const ld = [{ '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: FEATURES.map((f, i) => ({ '@type': 'ListItem', position: i + 1, url: `${ORIGIN}/${lang}/features/${f.slug}/`, name: t.features[f.slug].name })) }];
+---
+<Base lang={lang} title={t.featuresIndex.title} description={t.featuresIndex.description} jsonld={ld}>
+  <PageHero h1={t.featuresIndex.h1} lead={t.featuresIndex.lead} icon="ph:squares-four-duotone">
+    <div slot="visual" class="overflow-hidden rounded-[2.5rem] shadow-2xl ring-8 ring-white"><Photo name="features" alt={t.featuresIndex.h1} eager icon="ph:squares-four-duotone" /></div>
+  </PageHero>
+  <div class="wrap mt-10 space-y-6">
+    {FEATURES.map((f, i) => {
+      const x = t.features[f.slug];
+      return (
+        <a href={`/${lang}/features/${f.slug}/`} class={`group card tone-${f.tone} grid items-center gap-6 overflow-hidden p-5 md:grid-cols-[220px_1fr_auto] md:p-6`} data-reveal>
+          <div class="overflow-hidden rounded-2xl"><Photo name={f.photo} alt={x.name} icon={f.icon} sizes="220px" widths={[360, 640]} class="transition duration-700 group-hover:scale-105" /></div>
+          <div>
+            <p class="flex items-center gap-3"><span class="icon-tile !h-10 !w-10 !rounded-xl"><Icon name={f.icon} class="h-6 w-6" /></span><span class="font-display text-2xl font-extrabold">{x.name}</span></p>
+            <p class="mt-2 text-soft">{x.lead}</p>
+            <ul class="mt-3 flex flex-wrap gap-2">{x.points.map((p) => <li class="chip">{p.h}</li>)}</ul>
+          </div>
+          <div class="hidden w-24 md:block"><Screen name={f.screen} lang={lang} alt={fill(t.feature.screenAlt, { name: x.name })} class="!w-24 !rounded-2xl !p-1" /></div>
+        </a>
+      );
+    })}
+  </div>
+  <CtaBand lang={lang} />
+</Base>

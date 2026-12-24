@@ -1,0 +1,7 @@
+# eschool.edu.lk: public site and catalogue are open; the app, the API and the page shell are not pages.
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /api/
+Disallow: /shell/
+Sitemap: https://eschool.edu.lk/sitemap.xml

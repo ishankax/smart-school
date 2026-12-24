@@ -1,0 +1,16 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { LEGAL, LANGS, type Lang } from '../../../data/site';
+import { dict } from '../../../i18n';
+export function getStaticPaths() { return LANGS.flatMap((lang) => LEGAL.map((slug) => ({ params: { lang, slug } }))); }
+const lang = Astro.params.lang as Lang;
+const t = dict(lang);
+const p = t.legal[Astro.params.slug as (typeof LEGAL)[number]];
+---
+<Base lang={lang} title={p.title} description={p.description}>
+  <article class="wrap max-w-3xl py-12">
+    <h1 class="font-display text-4xl font-extrabold">{p.title}</h1>
+    <p class="mt-2 text-sm font-bold text-soft">{t.legal.updated}</p>
+    {p.sections.map((s) => <section class="mt-8"><h2 class="font-display text-2xl font-extrabold">{s.h}</h2><p class="mt-2 leading-relaxed text-soft">{s.p}</p></section>)}
+  </article>
+</Base>

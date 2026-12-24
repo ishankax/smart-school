@@ -1,0 +1,24 @@
+-- Last good body of each GET, per account, with its ETag (backend change B5). Screens decode it.
+CREATE TABLE api_cache (
+  account_id INTEGER NOT NULL,
+  url TEXT NOT NULL,
+  etag TEXT,
+  body TEXT NOT NULL,
+  fetched_at INTEGER NOT NULL,
+  PRIMARY KEY (account_id, url)
+);
+
+get:
+SELECT * FROM api_cache WHERE account_id = ? AND url = ?;
+
+put:
+INSERT OR REPLACE INTO api_cache (account_id, url, etag, body, fetched_at) VALUES (?, ?, ?, ?, ?);
+
+touch:
+UPDATE api_cache SET fetched_at = ? WHERE account_id = ? AND url = ?;
+
+deleteAccount:
+DELETE FROM api_cache WHERE account_id = ?;
+
+deleteUrl:
+DELETE FROM api_cache WHERE account_id = ? AND url = ?;

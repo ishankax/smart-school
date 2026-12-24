@@ -1,0 +1,11 @@
+{
+  "name": "eudora-lms",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bash scripts/ct-build.sh all",
+    "dev": "ESCHOOL_DEV=1 ~/kiro/maildesk/node_modules/.bin/wrangler dev --local --port 8798",
+    "migrate:local": "~/kiro/maildesk/node_modules/.bin/wrangler d1 migrations apply eudora-lms --local",
+    "test:web": "node --test test/"
+  }
+}

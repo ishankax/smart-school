@@ -1,0 +1,10 @@
+{
+  "_note": "Public tag IDs (not secrets). Empty = tag left out of the build. Cookie tags load only after the visitor accepts, and never under /app/.",
+  "cloudflareBeacon": "",
+  "ga4": "",
+  "metaPixel": "",
+  "bingUet": "",
+  "clarity": "",
+  "googleSiteVerification": "",
+  "bingSiteVerification": ""
+}

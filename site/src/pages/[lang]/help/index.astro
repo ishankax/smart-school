@@ -1,0 +1,20 @@
+---
+import Base from '../../../layouts/Base.astro';
+import PageHero from '../../../components/PageHero.astro';
+import Photo from '../../../components/Photo.astro';
+import { Icon } from 'astro-icon/components';
+import { HELP, type Lang } from '../../../data/site';
+import { dict, langPaths } from '../../../i18n';
+export const getStaticPaths = langPaths;
+const lang = Astro.params.lang as Lang;
+const t = dict(lang);
+---
+<Base lang={lang} title={t.help.title} description={t.help.description}>
+  <PageHero h1={t.help.h1} lead={t.help.lead} icon="ph:lifebuoy-duotone">
+    <div slot="visual" class="overflow-hidden rounded-[2.5rem] shadow-2xl ring-8 ring-white"><Photo name="help" alt={t.help.h1} eager icon="ph:lifebuoy-duotone" /></div>
+  </PageHero>
+  <section class="wrap mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-reveal data-stagger>
+    {HELP.map((s) => <a href={`/${lang}/help/${s}/`} class="group card p-6 transition hover:-translate-y-1"><Icon name="ph:question-duotone" class="h-8 w-8 text-teal-600" />
+      <h2 class="mt-3 font-display text-xl font-extrabold">{t.help.articles[s].title}</h2><p class="mt-1 text-soft">{t.help.articles[s].summary}</p></a>)}
+  </section>
+</Base>

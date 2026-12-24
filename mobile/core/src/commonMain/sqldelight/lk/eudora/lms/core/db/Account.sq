@@ -1,0 +1,48 @@
+-- Accounts signed in on this device. Tokens live in SecureStore under "token.<user_id>", never here.
+CREATE TABLE account (
+  user_id INTEGER NOT NULL PRIMARY KEY,
+  name TEXT NOT NULL,
+  is_child INTEGER NOT NULL,
+  grade INTEGER,
+  lang TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  signed_out INTEGER NOT NULL DEFAULT 0,
+  is_active INTEGER NOT NULL DEFAULT 0,
+  -- account that opened this child account through the device switch (no secret needed to come back down)
+  opened_by INTEGER,
+  added_at INTEGER NOT NULL
+);
+
+upsert:
+INSERT INTO account (user_id, name, is_child, grade, lang, expires_at, signed_out, is_active, opened_by, added_at)
+VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
+ON CONFLICT (user_id) DO UPDATE SET name = excluded.name, is_child = excluded.is_child, grade = excluded.grade,
+  lang = excluded.lang, expires_at = excluded.expires_at, signed_out = 0,
+  opened_by = COALESCE(excluded.opened_by, account.opened_by);
+
+all:
+SELECT * FROM account ORDER BY is_child, name;
+
+byId:
+SELECT * FROM account WHERE user_id = ?;
+
+active:
+SELECT * FROM account WHERE is_active = 1 LIMIT 1;
+
+clearActive:
+UPDATE account SET is_active = 0;
+
+setActive:
+UPDATE account SET is_active = 1 WHERE user_id = ?;
+
+markSignedOut:
+UPDATE account SET signed_out = 1 WHERE user_id = ?;
+
+setExpiry:
+UPDATE account SET expires_at = ?, signed_out = 0 WHERE user_id = ?;
+
+updateProfile:
+UPDATE account SET name = ?, is_child = ?, grade = ?, lang = ? WHERE user_id = ?;
+
+delete:
+DELETE FROM account WHERE user_id = ?;

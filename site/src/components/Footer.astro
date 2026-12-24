@@ -1,0 +1,38 @@
+---
+import { Icon } from 'astro-icon/components';
+import { FEATURES, ROLES, LEGAL, type Lang } from '../data/site';
+import { dict } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict(lang);
+const L = (p: string) => `/${lang}${p}`;
+---
+<footer class="mt-24 bg-teal-900 text-teal-50" data-pagefind-ignore>
+  <div class="wrap grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+    <div>
+      <a href={L('/')} class="flex items-center gap-2 font-display text-2xl font-extrabold text-white"><img src="/logo.svg" alt="" width="40" height="40" class="rounded-xl" loading="lazy">Smart School</a>
+      <p class="mt-3 max-w-sm text-teal-100/80">{t.footer.blurb}</p>
+      <div id="social" class="mt-4 flex flex-wrap gap-2"></div>
+      <div class="mt-5 flex flex-wrap gap-2">
+        <a class="btn btn-sun !py-2" href="/app/#/register" data-track="sign_up_click">{t.nav.start}</a>
+        <a class="btn !bg-white/10 !py-2 text-white ring-1 ring-white/20" href={`https://wa.me/?text=${encodeURIComponent('Smart School https://eschool.edu.lk/' + lang + '/')}`} rel="noopener" target="_blank"><Icon name="ph:whatsapp-logo-duotone" class="h-5 w-5" />WhatsApp</a>
+        <a hidden data-play class="btn !bg-white/10 !py-2 text-white ring-1 ring-white/20" target="_blank" rel="noopener"><Icon name="ph:google-play-logo-duotone" class="h-5 w-5" />Google Play</a>
+        <button type="button" hidden data-share class="btn !bg-white/10 !py-2 text-white ring-1 ring-white/20"><Icon name="ph:share-network-duotone" class="h-5 w-5" /></button>
+      </div>
+    </div>
+    <div><p class="font-extrabold text-white">{t.footer.product}</p>
+      <ul class="mt-3 space-y-2 text-teal-100/80">{FEATURES.slice(0, 8).map((f) => <li><a class="hover:text-white" href={L(`/features/${f.slug}/`)}>{t.features[f.slug].name}</a></li>)}</ul></div>
+    <div><p class="font-extrabold text-white">{t.nav.forRoles}</p>
+      <ul class="mt-3 space-y-2 text-teal-100/80">{ROLES.map((r) => <li><a class="hover:text-white" href={L(`/for/${r.slug}/`)}>{t.roleNames[r.slug]}</a></li>)}
+        {FEATURES.slice(8).map((f) => <li><a class="hover:text-white" href={L(`/features/${f.slug}/`)}>{t.features[f.slug].name}</a></li>)}</ul></div>
+    <div><p class="font-extrabold text-white">{t.footer.company}</p>
+      <ul class="mt-3 space-y-2 text-teal-100/80">
+        {[['/learn/', t.nav.learn], ['/blog/', t.nav.blog], ['/about/', t.nav.about], ['/help/', t.nav.help], ['/contact/', t.nav.contact], ['/credits/', t.footer.credits]].map(([p, n]) => <li><a class="hover:text-white" href={L(p)}>{n}</a></li>)}
+      </ul>
+      <p class="mt-6 font-extrabold text-white">{t.footer.legal}</p>
+      <ul class="mt-3 space-y-2 text-teal-100/80">{LEGAL.map((s) => <li><a class="hover:text-white" href={L(`/legal/${s}/`)}>{t.legal[s].title}</a></li>)}
+        <li><a href="#" class="hover:text-white" data-consent-open>{t.consent.settings}</a></li></ul>
+    </div>
+  </div>
+  <div class="border-t border-white/10"><p class="wrap py-5 text-sm text-teal-100/70">{t.footer.rights}</p></div>
+</footer>

@@ -1,0 +1,21 @@
+/* Chemistry lab (public/labs/chemlab.js): 44 px controls, the school-lab safety notice, results table. */
+.chemlab .btn,.chemlab .btn.small{min-height:44px}
+.chemlab .chem-exps .btn{flex:1 1 140px}
+.chem-safe{margin:8px 0 12px;padding:10px 12px 8px;border:3px solid #1c1917;border-radius:10px;background:#fef9c3;color:#1c1917;
+  background-image:repeating-linear-gradient(-45deg,#facc15 0 10px,#1c1917 10px 20px);background-size:100% 8px;background-repeat:no-repeat}
+.chem-safe b{display:block;margin-top:4px;font-size:16px;letter-spacing:.02em}
+.chem-safe ul{margin:4px 0 0;padding-left:20px}.chem-safe li{margin:2px 0}
+.chemlab .chem-liq{transition:fill .4s}
+.chemlab .chem-note{padding:8px 12px;border-left:4px solid var(--primary);background:var(--muted);border-radius:6px;margin:8px 0}
+.chemlab .chem-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:6px 0}
+.chemlab .chem-table th,.chemlab .chem-table td{border:1px solid var(--line);padding:6px;text-align:right}
+.chemlab .chem-table th:first-child,.chemlab .chem-table td:first-child{text-align:left}
+.chemlab .chem-wrap{overflow-x:auto}
+.chemlab input.chem-in{min-height:44px;width:9em;font-size:18px;padding:6px 10px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.chemlab .chem-lists{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chemlab .chem-lists div{padding:6px 8px;border-radius:8px;background:var(--muted);min-height:3em}
+.chemlab .chem-flame.flick{animation:chemflick .3s ease-in-out 6 alternate;transform-origin:center bottom;transform-box:fill-box}
+.chemlab .chem-bub.rise{animation:chembub 1.2s ease-in 4}
+@keyframes chemflick{to{transform:scaleY(.94) scaleX(1.04)}}
+@keyframes chembub{from{transform:translateY(8px);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.chemlab .chem-flame.flick,.chemlab .chem-bub.rise{animation:none}.chemlab .chem-liq{transition:none}}

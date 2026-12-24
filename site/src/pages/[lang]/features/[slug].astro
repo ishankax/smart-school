@@ -1,0 +1,98 @@
+---
+import Base from '../../../layouts/Base.astro';
+import PageHero from '../../../components/PageHero.astro';
+import Photo from '../../../components/Photo.astro';
+import Screen from '../../../components/Screen.astro';
+import FeatureCard from '../../../components/FeatureCard.astro';
+import Faq from '../../../components/Faq.astro';
+import CtaBand from '../../../components/CtaBand.astro';
+import { Icon } from 'astro-icon/components';
+import { FEATURES, ROLES, LANGS, ORIGIN, APP, type Lang } from '../../../data/site';
+import { dict, fill } from '../../../i18n';
+import { posts } from '../../../data/blog';
+import { render } from 'astro:content';
+export function getStaticPaths() {
+  return LANGS.flatMap((lang) => FEATURES.map((f) => ({ params: { lang, slug: f.slug } })));
+}
+const lang = Astro.params.lang as Lang;
+const f = FEATURES.find((x) => x.slug === Astro.params.slug)!;
+const t = dict(lang);
+const x = t.features[f.slug];
+const roles = ROLES.filter((r) => (r.features as readonly string[]).includes(f.slug));
+const idx = FEATURES.indexOf(f);
+const more = [1, 2, 3].map((k) => FEATURES[(idx + k) % FEATURES.length]);
+const url = `${ORIGIN}/${lang}/features/${f.slug}/`;
+const guide = (await posts(lang)).find((p) => p.data.feature === f.slug);
+const outline = guide ? (await render(guide)).headings.filter((h) => h.depth === 2) : [];
+const ld = [
+  { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: t.nav.home, item: `${ORIGIN}/${lang}/` },
+    { '@type': 'ListItem', position: 2, name: t.nav.features, item: `${ORIGIN}/${lang}/features/` },
+    { '@type': 'ListItem', position: 3, name: x.name, item: url }] },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: x.faq.map((q) => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: q.a } })) },
+  { '@context': 'https://schema.org', '@type': 'HowTo', name: x.name, step: x.steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.h, text: s.p })) },
+];
+---
+<Base lang={lang} title={x.title} description={x.description} jsonld={ld}>
+  <PageHero h1={x.title} lead={x.lead} icon={f.icon} tone={f.tone} crumbs={[{ href: `/${lang}/`, name: t.nav.home }, { href: `/${lang}/features/`, name: t.nav.features }, { href: url, name: x.name }]}>
+    <Fragment slot="cta">
+      <a href={APP + '#/register'} class="btn btn-primary" data-track="sign_up_click">{t.feature.tryCta}<Icon name="ph:arrow-right-bold" class="h-5 w-5" /></a>
+      <a href={`/${lang}/learn/`} class="btn btn-ghost">{t.nav.learn}</a>
+    </Fragment>
+    <div slot="visual" class="relative">
+      <div class="overflow-hidden rounded-[2.5rem] shadow-2xl ring-8 ring-white"><Photo name={f.photo} alt={x.name} icon={f.icon} eager sizes="(min-width: 768px) 480px, 92vw" /></div>
+      <div class="absolute -bottom-12 -right-2 w-32 sm:-right-8 sm:w-40"><Screen name={f.screen} lang={lang} alt={fill(t.feature.screenAlt, { name: x.name })} class="!w-full" /></div>
+    </div>
+  </PageHero>
+
+  <section class="wrap mt-16 grid gap-5 sm:grid-cols-2" data-reveal data-stagger>
+    {x.points.map((p, i) => (
+      <div class={`card tone-${f.tone} flex gap-4 p-6`}>
+        <span class="icon-tile !h-12 !w-12 shrink-0 font-display text-xl font-extrabold">{i + 1}</span>
+        <div><h2 class="font-display text-xl font-extrabold">{p.h}</h2><p class="mt-1 leading-relaxed text-soft">{p.p}</p></div>
+      </div>
+    ))}
+  </section>
+
+  <section class="wrap mt-24 grid items-center gap-12 lg:grid-cols-[.9fr_1.1fr]">
+    <div class="flex justify-center" data-reveal><Screen name={f.screen} lang={lang} frame="desk" alt={fill(t.feature.screenAlt, { name: x.name })} class="w-full" tilt /></div>
+    <div data-reveal>
+      <h2 class="font-display text-3xl font-extrabold">{t.feature.howH}</h2>
+      <ol class="mt-6 space-y-5" data-reveal data-stagger>
+        {x.steps.map((s, i) => (
+          <li class="flex gap-4"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sun-400 font-display text-xl font-extrabold shadow">{i + 1}</span>
+            <div><h3 class="font-extrabold">{s.h}</h3><p class="text-soft">{s.p}</p></div></li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  {guide && (
+    <section class="wrap mt-20" data-reveal>
+      <a href={`/${lang}/blog/${guide.slug}/`} class={`card spot tone-${f.tone} group grid gap-6 overflow-hidden p-6 md:grid-cols-[1fr_1.2fr] md:p-10`}>
+        <div>
+          <p class="eyebrow">{t.blog.guideH}</p>
+          <h2 class="mt-4 font-display text-2xl font-extrabold sm:text-3xl">{guide.data.title}</h2>
+          <p class="mt-3 text-soft">{guide.data.description}</p>
+          <span class="btn btn-primary mt-6">{t.blog.guideCta}<Icon name="ph:arrow-right-bold" class="h-5 w-5 transition group-hover:translate-x-1" /></span>
+        </div>
+        <ol class="grid content-start gap-2 sm:grid-cols-2">{outline.map((h, i) => <li class="flex items-start gap-3 rounded-2xl bg-white/70 p-3 ring-1 ring-line"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl font-extrabold" style="background:var(--tone-bg);color:var(--tone)">{i + 1}</span><span class="pt-1 font-bold">{h.text}</span></li>)}</ol>
+      </a>
+    </section>
+  )}
+
+  {roles.length > 0 && (
+    <section class="wrap mt-20" data-reveal>
+      <h2 class="font-display text-2xl font-extrabold">{t.feature.forH}</h2>
+      <div class="mt-4 flex flex-wrap gap-3">{roles.map((r) => <a href={`/${lang}/for/${r.slug}/`} class="chip !px-4 !py-2 text-base"><Icon name={r.icon} class="h-5 w-5" />{t.roleNames[r.slug]}</a>)}</div>
+    </section>
+  )}
+
+  <Faq items={x.faq} title={t.feature.faqH} />
+
+  <section class="wrap mt-24">
+    <h2 class="font-display text-2xl font-extrabold" data-reveal>{t.feature.moreH}</h2>
+    <div class="mt-6 grid gap-5 sm:grid-cols-3" data-reveal data-stagger>{more.map((m) => <FeatureCard lang={lang} f={m} />)}</div>
+  </section>
+  <CtaBand lang={lang} />
+</Base>

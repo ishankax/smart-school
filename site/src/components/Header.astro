@@ -1,0 +1,75 @@
+---
+import { Icon } from 'astro-icon/components';
+import { FEATURES, ROLES, LANGS, APP, type Lang } from '../data/site';
+import { dict, swapLang, LANG_NAMES } from '../i18n';
+interface Props { lang: Lang; path: string }
+const { lang, path } = Astro.props;
+const t = dict(lang);
+const L = (p: string) => `/${lang}${p}`;
+---
+<header class="sticky top-0 z-30 glass border-b border-line/70" data-pagefind-ignore>
+  <div class="wrap flex h-16 items-center gap-3">
+    <a href={L('/')} class="flex items-center gap-2 font-display text-xl font-extrabold text-teal-700" aria-label={t.name}>
+      <img src="/logo.svg" alt="" width="36" height="36" class="rounded-xl shadow-md">
+      <span>Smart School</span>
+    </a>
+    <nav class="ml-6 hidden items-center gap-1 lg:flex" aria-label={t.nav.menu}>
+      <details class="relative" data-mega>
+        <summary class="flex items-center gap-1 rounded-xl px-3 py-2 font-bold hover:bg-teal-50">{t.nav.features}<Icon name="ph:caret-down-bold" class="h-4 w-4" /></summary>
+        <div class="absolute left-0 top-12 w-[min(860px,90vw)] card p-4">
+          <p class="px-2 pb-2 text-xs font-extrabold uppercase tracking-wide text-soft">{t.ui.menuFeatures}</p>
+          <ul class="grid grid-cols-3 gap-1">
+            {FEATURES.map((f) => (
+              <li><a href={L(`/features/${f.slug}/`)} class={`tone-${f.tone} flex gap-3 rounded-2xl p-2 hover:bg-teal-50`}>
+                <span class="icon-tile !h-10 !w-10 shrink-0 !rounded-xl"><Icon name={f.icon} class="h-6 w-6" /></span>
+                <span><span class="block text-sm font-extrabold leading-tight">{t.features[f.slug].name}</span><span class="line-clamp-2 text-xs text-soft">{t.features[f.slug].short}</span></span>
+              </a></li>
+            ))}
+          </ul>
+          <a href={L('/features/')} class="mt-2 inline-flex items-center gap-1 px-2 text-sm font-extrabold text-teal-700">{t.nav.allFeatures}<Icon name="ph:arrow-right-bold" class="h-4 w-4" /></a>
+        </div>
+      </details>
+      <details class="relative" data-mega>
+        <summary class="flex items-center gap-1 rounded-xl px-3 py-2 font-bold hover:bg-teal-50">{t.nav.forRoles}<Icon name="ph:caret-down-bold" class="h-4 w-4" /></summary>
+        <ul class="absolute left-0 top-12 w-72 card p-2">
+          {ROLES.map((r) => <li><a href={L(`/for/${r.slug}/`)} class="flex items-center gap-3 rounded-xl p-2 font-bold hover:bg-teal-50"><Icon name={r.icon} class="h-6 w-6 text-teal-600" />{t.roleNames[r.slug]}</a></li>)}
+        </ul>
+      </details>
+      <a href={L('/learn/')} class="rounded-xl px-3 py-2 font-bold hover:bg-teal-50">{t.nav.learn}</a>
+      <a href={L('/blog/')} class="rounded-xl px-3 py-2 font-bold hover:bg-teal-50">{t.nav.blog}</a>
+      <a href={L('/help/')} class="rounded-xl px-3 py-2 font-bold hover:bg-teal-50">{t.nav.help}</a>
+    </nav>
+    <div class="ml-auto flex items-center gap-2">
+      <button type="button" class="grid h-11 w-11 place-items-center rounded-xl hover:bg-teal-50" data-search-open aria-label={t.nav.search}><Icon name="ph:magnifying-glass-bold" class="h-5 w-5" /></button>
+      <div class="hidden items-center rounded-xl bg-teal-50 p-1 sm:flex" role="group" aria-label={t.nav.language}>
+        {LANGS.map((l) => <a href={swapLang(path, l)} hreflang={l} lang={l} data-lang-to={l} aria-current={l === lang ? 'true' : undefined}
+          class:list={['rounded-lg px-2.5 py-1.5 text-sm font-extrabold', l === lang ? 'bg-white text-teal-700 shadow' : 'text-soft hover:text-ink']}>{LANG_NAMES[l]}</a>)}
+      </div>
+      <a href={APP + '#/login'} class="hidden font-bold text-teal-700 md:inline" data-track="sign_in_click">{t.nav.signIn}</a>
+      <a href={APP + '#/register'} class="btn btn-primary hidden !py-2 sm:inline-flex" data-track="sign_up_click">{t.nav.start}</a>
+      <button type="button" class="grid h-11 w-11 place-items-center rounded-xl hover:bg-teal-50 lg:hidden" data-drawer-open aria-label={t.nav.menu}><Icon name="ph:list-bold" class="h-6 w-6" /></button>
+    </div>
+  </div>
+</header>
+<div id="drawer" hidden class="fixed inset-0 z-50 bg-ink/40" data-pagefind-ignore>
+  <div class="absolute inset-y-0 right-0 flex w-[min(380px,92vw)] flex-col overflow-y-auto bg-white p-4 shadow-2xl">
+    <div class="flex items-center justify-between"><span class="font-display text-lg font-extrabold">{t.nav.menu}</span>
+      <button type="button" class="grid h-11 w-11 place-items-center rounded-xl hover:bg-teal-50" data-drawer-close aria-label={t.nav.close}><Icon name="ph:x-bold" class="h-6 w-6" /></button></div>
+    <div class="my-3 flex rounded-xl bg-teal-50 p-1">{LANGS.map((l) => <a href={swapLang(path, l)} data-lang-to={l} lang={l} class:list={['flex-1 rounded-lg py-2 text-center font-extrabold', l === lang ? 'bg-white text-teal-700 shadow' : 'text-soft']}>{LANG_NAMES[l]}</a>)}</div>
+    <a href={APP + '#/register'} class="btn btn-primary w-full" data-track="sign_up_click">{t.nav.start}</a>
+    <a href={APP + '#/login'} class="btn btn-ghost mt-2 w-full" data-track="sign_in_click">{t.nav.signIn}</a>
+    <p class="mt-5 px-1 text-xs font-extrabold uppercase text-soft">{t.nav.features}</p>
+    <ul class="mt-1">{FEATURES.map((f) => <li><a href={L(`/features/${f.slug}/`)} class="flex items-center gap-3 rounded-xl p-2 font-bold hover:bg-teal-50"><Icon name={f.icon} class="h-6 w-6 text-teal-600" />{t.features[f.slug].name}</a></li>)}</ul>
+    <p class="mt-4 px-1 text-xs font-extrabold uppercase text-soft">{t.nav.forRoles}</p>
+    <ul class="mt-1">{ROLES.map((r) => <li><a href={L(`/for/${r.slug}/`)} class="flex items-center gap-3 rounded-xl p-2 font-bold hover:bg-teal-50"><Icon name={r.icon} class="h-6 w-6 text-teal-600" />{t.roleNames[r.slug]}</a></li>)}</ul>
+    <ul class="mt-4 border-t border-line pt-3">
+      {[['/learn/', t.nav.learn], ['/blog/', t.nav.blog], ['/help/', t.nav.help], ['/about/', t.nav.about], ['/contact/', t.nav.contact]].map(([p, n]) => <li><a href={L(p)} class="block rounded-xl p-2 font-bold hover:bg-teal-50">{n}</a></li>)}
+    </ul>
+  </div>
+</div>
+<div id="search" hidden class="fixed inset-0 z-50 bg-ink/40 p-3 sm:p-10" data-pagefind-ignore>
+  <div class="mx-auto max-w-2xl card p-4">
+    <div class="mb-2 flex justify-end"><button type="button" class="grid h-10 w-10 place-items-center rounded-xl hover:bg-teal-50" data-search-close aria-label={t.nav.close}><Icon name="ph:x-bold" class="h-5 w-5" /></button></div>
+    <div id="search-box" data-placeholder={t.ui.searchPlaceholder}></div>
+  </div>
+</div>

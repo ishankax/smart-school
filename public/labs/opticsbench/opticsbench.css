@@ -1,0 +1,6 @@
+/* Optics bench: drag handles (transparent, at least 44 px on a phone) and the experiment picker. */
+.ob .ob-hit{fill:transparent;cursor:grab;touch-action:none;outline:none}
+.ob .ob-hit.held{cursor:grabbing}
+.ob .ob-hit:focus-visible{stroke:var(--primary);stroke-width:2;stroke-dasharray:4 3}
+.ob .lab-row > span{font-weight:600}
+.ob .lab-svg svg text{pointer-events:none;user-select:none}

@@ -1,0 +1,67 @@
+---
+// Every public page: SEO head (canonical, hreflang, Open Graph, JSON-LD), header, footer, cookie banner and the
+// scripts (menu, motion, consent). `shell` renders the frame with a placeholder for the Worker's catalogue pages.
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { LANGS, LOCALE, ORIGIN, type Lang } from '../data/site';
+import { dict, swapLang } from '../i18n';
+import ids from '../data/analytics.json';
+import ogDefault from '../assets/og.png';
+interface Props { lang: Lang; title: string; description: string; path?: string; image?: string; jsonld?: object[]; noindex?: boolean; shell?: boolean }
+const { lang, title, description, path = Astro.url.pathname, image, jsonld = [], noindex = false, shell = false } = Astro.props;
+const t = dict(lang);
+const canonical = ORIGIN + path.replace(/\/?$/, '/');
+const og = image || ORIGIN + ogDefault.src;
+const fullTitle = title.includes('Smart School') ? title : `${title} | Smart School`;
+const org = { '@context': 'https://schema.org', '@type': 'EducationalOrganization', '@id': ORIGIN + '/#org', name: 'Smart School', alternateName: ['ස්මාර්ට් පාසල', 'ஸ்மார்ட் பாடசாலை', 'eschool.edu.lk'], url: ORIGIN, logo: ORIGIN + '/logo.svg', email: 'info@eschool.edu.lk', areaServed: { '@type': 'Country', name: 'Sri Lanka' }, parentOrganization: { '@type': 'Organization', name: 'Eudora Technology' }, availableLanguage: ['si', 'ta', 'en'] };
+const site = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': ORIGIN + '/#site', url: ORIGIN, name: 'Smart School', inLanguage: LOCALE[lang], publisher: { '@id': ORIGIN + '/#org' } };
+---
+<!doctype html>
+<html lang={lang} dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{shell ? '<!--TITLE-->' : fullTitle}</title>
+  <meta name="description" content={shell ? '<!--DESC-->' : description}>
+  {noindex && <meta name="robots" content="noindex,follow">}
+  {shell ? <Fragment set:html="<!--HEAD-->" /> : (
+    <>
+      <link rel="canonical" href={canonical}>
+      {LANGS.map((l) => <link rel="alternate" hreflang={LOCALE[l]} href={ORIGIN + swapLang(path, l).replace(/\/?$/, '/')} />)}
+      <link rel="alternate" hreflang="x-default" href={ORIGIN + '/'}>
+      <meta property="og:type" content="website"><meta property="og:site_name" content="Smart School">
+      <meta property="og:title" content={fullTitle}><meta property="og:description" content={description}>
+      <meta property="og:url" content={canonical}><meta property="og:image" content={og}><meta property="og:locale" content={LOCALE[lang].replace('-', '_')}>
+      <meta name="twitter:card" content="summary_large_image">
+    </>
+  )}
+  <meta name="theme-color" content="#0e7c86">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="manifest" href="/site.webmanifest">
+  {ids.googleSiteVerification && <meta name="google-site-verification" content={ids.googleSiteVerification}>}
+  {ids.bingSiteVerification && <meta name="msvalidate.01" content={ids.bingSiteVerification}>}
+  <link rel="preconnect" href="https://files.eschool.edu.lk" crossorigin>
+  <link rel="alternate" type="application/rss+xml" title="Smart School" href={`/${lang}/blog/rss.xml`}>
+  <slot name="head" />
+  {/* Decides lite mode before paint; sends old app links (/#/...) to the app. */}
+  <script is:inline>(()=>{var d=document.documentElement,c=navigator.connection||{};if(c.saveData||/2g|3g/.test(c.effectiveType||'')||(navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=2))d.classList.add('lite');if(location.hash.indexOf('#/')===0)location.replace('/app/'+location.hash)})()</script>
+  {!shell && [org, site, ...jsonld].map((j) => <script type="application/ld+json" set:html={JSON.stringify(j)} />)}
+  {ids.cloudflareBeacon && <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: ids.cloudflareBeacon })}></script>}
+</head>
+<body class="min-h-dvh overflow-x-hidden">
+  <div id="progress" class="fixed inset-x-0 top-0 z-[60] h-1 origin-left scale-x-0 bg-gradient-to-r from-teal-500 via-sun-400 to-orange-500" aria-hidden="true"></div>
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 btn btn-sun">{t.skip}</a>
+  <Header lang={lang} path={shell ? `/${lang}/learn/` : path} />
+  <main id="main" data-pagefind-body={noindex || shell ? undefined : ''}>
+    {shell ? <Fragment set:html="<!--MAIN-->" /> : <slot />}
+  </main>
+  <Footer lang={lang} />
+  <a href="#main" id="totop" class="fixed bottom-5 right-5 z-30 grid h-12 w-12 translate-y-24 place-items-center rounded-2xl bg-teal-600 text-white shadow-xl transition duration-300" aria-label="Top" data-pagefind-ignore>↑</a>
+  <div id="consent" hidden class="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-xl card glass p-4 sm:p-5" role="dialog" aria-live="polite" aria-label={t.consent.settings} data-pagefind-ignore>
+    <p class="text-sm text-ink">{t.consent.text} <a class="font-bold text-teal-700 underline" href={`/${lang}/legal/cookies/`}>{t.consent.more}</a></p>
+    <div class="mt-3 flex flex-wrap gap-2"><button class="btn btn-primary !py-2" data-accept>{t.consent.accept}</button><button class="btn btn-ghost !py-2" data-reject>{t.consent.reject}</button></div>
+  </div>
+  <script>import '../scripts/ui'; import '../scripts/consent'; import '../scripts/motion';</script>
+</body>
+</html>

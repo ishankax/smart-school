@@ -1,0 +1,58 @@
+-- Writes waiting for the network (app-plan §5.2). Drained per account, in id order.
+CREATE TABLE outbox (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  account_id INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  method TEXT NOT NULL,
+  path TEXT NOT NULL,
+  body TEXT,
+  idem_key TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  next_try_at INTEGER NOT NULL DEFAULT 0,
+  -- pending | failed | done
+  status TEXT NOT NULL DEFAULT 'pending',
+  error_code TEXT,
+  done_at INTEGER
+);
+
+CREATE INDEX outbox_account ON outbox (account_id, status, id);
+
+add:
+INSERT INTO outbox (account_id, kind, method, path, body, idem_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?);
+
+lastId:
+SELECT last_insert_rowid();
+
+nextDue:
+SELECT * FROM outbox WHERE account_id = ? AND status = 'pending' ORDER BY id LIMIT 1;
+
+pendingAccounts:
+SELECT DISTINCT account_id FROM outbox WHERE status = 'pending';
+
+forAccount:
+SELECT * FROM outbox WHERE account_id = ? AND status != 'done' ORDER BY id;
+
+countOpen:
+SELECT COUNT(*) FROM outbox WHERE account_id = ? AND status != 'done';
+
+markDone:
+UPDATE outbox SET status = 'done', done_at = ?, error_code = NULL WHERE id = ?;
+
+markFailed:
+UPDATE outbox SET status = 'failed', error_code = ?, attempts = attempts + 1 WHERE id = ?;
+
+markRetry:
+UPDATE outbox SET attempts = attempts + 1, next_try_at = ?, error_code = ? WHERE id = ?;
+
+retry:
+UPDATE outbox SET status = 'pending', next_try_at = 0, error_code = NULL WHERE id = ?;
+
+discard:
+DELETE FROM outbox WHERE id = ?;
+
+sweepDone:
+DELETE FROM outbox WHERE status = 'done' AND done_at < ?;
+
+deleteAccount:
+DELETE FROM outbox WHERE account_id = ?;
