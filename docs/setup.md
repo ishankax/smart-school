@@ -44,14 +44,11 @@ Open **Lessons**, choose Grade 3 and EN to see the sample.
 
 ## 4. Add a school
 
-The app has no form for this yet, so add it with a command:
+1. Open **Admin > Schools and classes** and choose **Register a school**.
+2. Teachers create their own accounts. Under **Admin > Users**, choose **Edit** next to a person to give them a role
+   in the school. Give at least one person the School admin role.
 
-```bash
-npx wrangler d1 execute smart-school -c wrangler.self-host.toml --local --command "INSERT INTO orgs (type, parent_id, name_en, funding, created_at) VALUES ('school', 1, 'My School', 'government', unixepoch())"
-```
-
-It then shows under **Admin > Schools and classes**. Teachers create their own accounts; choose **Edit** next to a person under
-**Admin > Users** to give them a role in the school.
+Teachers can also ask to join with the school's number from the list.
 
 ## 5. Your own curriculum
 
@@ -96,7 +93,7 @@ npx wrangler d1 execute smart-school -c wrangler.self-host.toml --remote --file 
 npx wrangler deploy -c wrangler.self-host.toml
 ```
 
-Create your account on the new address straight away, then repeat steps 3 and 4 with `--remote` instead of `--local`.
+Create your account on the new address straight away, then repeat step 3 with `--remote` instead of `--local`, and step 4.
 
 ### Before real pupils use it
 

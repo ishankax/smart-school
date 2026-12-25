@@ -91,10 +91,29 @@ function resetSecret(id, pin) {
 
 async function orgs(el) {
   const r = await api('GET', '/api/admin/orgs');
-  el.innerHTML = html`<div class="card" style="overflow-x:auto"><table><thead><tr><th>#</th><th>${t('admin.org')}</th><th>${t('admin.type')}</th>
+  el.innerHTML = html`<button class="btn" id="new" style="margin-bottom:12px">${t('admin.newSchool')}</button>
+    <div class="card" style="overflow-x:auto"><table><thead><tr><th>#</th><th>${t('admin.org')}</th><th>${t('admin.type')}</th>
     <th>${t('admin.members')}</th><th>${t('admin.pending')}</th></tr></thead><tbody>${r.orgs.map((o) => raw(html`<tr>
     <td>${o.id}</td><td><b>${o.nameSi || o.nameEn}</b>${o.nameSi ? raw(html`<div class="small soft">${o.nameEn}</div>`) : ''}</td>
     <td>${t(`org.${o.type}`)}</td><td>${o.members}</td><td>${o.pending ? raw(html`<span class="chip warn">${o.pending}</span>`) : 0}</td></tr>`))}</tbody></table></div>`;
+  el.querySelector('#new').onclick = () => newSchool(() => orgs(el));
+}
+
+function newSchool(reload) {
+  const p = openSheet(html`<h2>${t('admin.newSchool')}</h2><p class="soft">${t('admin.newSchoolLead')}</p>
+    <form id="f"><div class="field"><label for="ne">${t('org.nameEn')}</label><input id="ne" name="nameEn" required maxlength="120"></div>
+      <div class="field"><label for="ns">${t('org.nameSi')}</label><input id="ns" name="nameSi" maxlength="120"></div>
+      <div class="field"><label for="fu">${t('org.funding')}</label><select id="fu" name="funding">${['government', 'private'].map((k) =>
+        raw(html`<option value="${k}">${t(`org.${k}`)}</option>`))}</select></div>
+      <p class="err" role="alert"></p><button class="btn" style="width:100%">${t('admin.newSchool')}</button></form>`);
+  const f = p.querySelector('#f');
+  f.onsubmit = (ev) => {
+    ev.preventDefault();
+    busy(ev.submitter, async () => {
+      await api('POST', '/api/orgs', { type: 'school', ...formData(f) });
+      toast(t('act.saved')); closeSheet(); await reload();
+    }, f.querySelector('.err'));
+  };
 }
 
 async function settings(el, ctx) {
