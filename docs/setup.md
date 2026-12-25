@@ -5,7 +5,7 @@ Cloudflare account. The first part needs no Cloudflare account.
 
 ## 1. What you need
 
-- Linux or macOS (tested on Debian Linux)
+- Linux or macOS (tested on Ubuntu 26.04)
 - [Node.js](https://nodejs.org) 22 or newer
 - [Rust](https://rustup.rs), then:
 
@@ -50,7 +50,7 @@ The app has no form for this yet, so add it with a command:
 npx wrangler d1 execute smart-school -c wrangler.self-host.toml --local --command "INSERT INTO orgs (type, parent_id, name_en, funding, created_at) VALUES ('school', 1, 'My School', 'government', unixepoch())"
 ```
 
-It then shows under **Admin > Schools and classes**. Teachers create their own accounts; open a person under
+It then shows under **Admin > Schools and classes**. Teachers create their own accounts; choose **Edit** next to a person under
 **Admin > Users** to give them a role in the school.
 
 ## 5. Your own curriculum
