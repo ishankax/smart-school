@@ -91,29 +91,70 @@ function resetSecret(id, pin) {
 
 async function orgs(el) {
   const r = await api('GET', '/api/admin/orgs');
-  el.innerHTML = html`<button class="btn" id="new" style="margin-bottom:12px">${t('admin.newSchool')}</button>
+  const reload = () => orgs(el);
+  el.innerHTML = html`<div class="row" style="margin-bottom:12px"><button class="btn" id="new">${t('admin.newSchool')}</button>
+      <input id="find" type="search" class="grow" placeholder="${t('admin.searchOrgs')}" aria-label="${t('admin.searchOrgs')}"></div>
     <div class="card" style="overflow-x:auto"><table><thead><tr><th>#</th><th>${t('admin.org')}</th><th>${t('admin.type')}</th>
-    <th>${t('admin.members')}</th><th>${t('admin.pending')}</th></tr></thead><tbody>${r.orgs.map((o) => raw(html`<tr>
+    <th>${t('admin.members')}</th><th>${t('admin.pending')}</th><th></th></tr></thead><tbody>${r.orgs.map((o) => raw(html`<tr data-find="${`${o.id} ${o.nameEn} ${o.nameSi || ''}`.toLowerCase()}">
     <td>${o.id}</td><td><b>${o.nameSi || o.nameEn}</b>${o.nameSi ? raw(html`<div class="small soft">${o.nameEn}</div>`) : ''}</td>
-    <td>${t(`org.${o.type}`)}</td><td>${o.members}</td><td>${o.pending ? raw(html`<span class="chip warn">${o.pending}</span>`) : 0}</td></tr>`))}</tbody></table></div>`;
-  el.querySelector('#new').onclick = () => newSchool(() => orgs(el));
+    <td>${t(`org.${o.type}`)}${o.type === 'school' ? raw(html`<div class="small soft">${t(`org.${o.funding}`)}</div>`) : ''}</td>
+    <td>${o.members}</td><td>${o.pending ? raw(html`<span class="chip warn">${o.pending}</span>`) : 0}</td>
+    <td>${o.type === 'platform' ? '' : raw(html`<div class="row"><button class="btn small ghost" data-people="${o.id}" aria-label="${t('admin.people')}: ${o.nameEn}">${t('admin.people')}</button>
+      <button class="btn small" data-org="${o.id}" aria-label="${t('admin.edit')}: ${o.nameEn}">${t('admin.edit')}</button></div>`)}</td></tr>`))}</tbody></table></div>`;
+  const byId = (id) => r.orgs.find((o) => o.id === Number(id));
+  el.querySelector('#new').onclick = () => schoolSheet(null, r.orgs, reload);
+  el.querySelector('#find').oninput = (ev) => { const q = ev.target.value.trim().toLowerCase();
+    el.querySelectorAll('[data-find]').forEach((row) => (row.hidden = !row.dataset.find.includes(q))); };
+  el.querySelectorAll('[data-org]').forEach((b) => (b.onclick = () => schoolSheet(byId(b.dataset.org), r.orgs, reload)));
+  el.querySelectorAll('[data-people]').forEach((b) => (b.onclick = () => busy(b, () => people(byId(b.dataset.people), reload))));
 }
 
-function newSchool(reload) {
-  const p = openSheet(html`<h2>${t('admin.newSchool')}</h2><p class="soft">${t('admin.newSchoolLead')}</p>
-    <form id="f"><div class="field"><label for="ne">${t('org.nameEn')}</label><input id="ne" name="nameEn" required maxlength="120"></div>
-      <div class="field"><label for="ns">${t('org.nameSi')}</label><input id="ns" name="nameSi" maxlength="120"></div>
+// Register a school (no `o`), or rename, correct or remove an existing school or class.
+function schoolSheet(o, all, reload) {
+  const p = openSheet(html`<h2>${o ? o.nameEn : t('admin.newSchool')}</h2><p class="soft">${o ? '' : t('admin.newSchoolLead')}</p>
+    <form id="f"><div class="field"><label for="ne">${t('org.nameEn')}</label><input id="ne" name="nameEn" required maxlength="120" value="${o?.nameEn || ''}"></div>
+      <div class="field"><label for="ns">${t('org.nameSi')}</label><input id="ns" name="nameSi" maxlength="120" value="${o?.nameSi || ''}"></div>
       <div class="field"><label for="fu">${t('org.funding')}</label><select id="fu" name="funding">${['government', 'private'].map((k) =>
-        raw(html`<option value="${k}">${t(`org.${k}`)}</option>`))}</select></div>
-      <p class="err" role="alert"></p><button class="btn" style="width:100%">${t('admin.newSchool')}</button></form>`);
+        raw(html`<option value="${k}" ${raw(o?.funding === k ? 'selected' : '')}>${t(`org.${k}`)}</option>`))}</select></div>
+      <p class="err" role="alert"></p><button class="btn" style="width:100%">${t(o ? 'act.save' : 'admin.newSchool')}</button>
+      ${o ? raw(html`<button type="button" class="btn ghost" id="rm" style="width:100%;margin-top:10px">${t('admin.removeOrg')}</button>
+        <p class="hint">${t('admin.removeOrgHint')}</p>`) : ''}</form>`);
   const f = p.querySelector('#f');
+  const err = f.querySelector('.err');
+  const done = async () => { toast(t('act.saved')); closeSheet(); await reload(); };
   f.onsubmit = (ev) => {
     ev.preventDefault();
+    const d = formData(f);
+    const same = (x) => x.id !== o?.id && x.type === 'school' && x.nameEn.trim().toLowerCase() === d.nameEn.trim().toLowerCase();
+    const twin = (!o || o.type === 'school') && all.find(same);
+    if (twin && !confirm(t('admin.sameName', { id: twin.id }))) return;
     busy(ev.submitter, async () => {
-      await api('POST', '/api/orgs', { type: 'school', ...formData(f) });
-      toast(t('act.saved')); closeSheet(); await reload();
-    }, f.querySelector('.err'));
+      await api('POST', o ? `/api/admin/orgs/${o.id}/edit` : '/api/orgs', o ? d : { type: 'school', ...d });
+      await done();
+    }, err);
   };
+  if (o) p.querySelector('#rm').onclick = (ev) => {
+    if (!confirm(t('admin.removeOrgConfirm', { name: o.nameEn }))) return;
+    busy(ev.currentTarget, async () => { await api('POST', `/api/admin/orgs/${o.id}/remove`, {}); await done(); }, err);
+  };
+}
+
+// Everyone in a school or class: approve who is waiting, or take someone out.
+async function people(o, reload) {
+  const { members } = await api('GET', `/api/orgs/${o.id}/members`);
+  members.sort((a, b) => (b.status === 'pending') - (a.status === 'pending'));
+  const p = openSheet(html`<h2>${o.nameEn}</h2><div class="list">${members.length ? members.map((m) => raw(html`<div class="row">
+      <span class="grow"><b>${m.name}</b> · ${t(`role.${m.role}`)}${m.status === 'pending' ? raw(html` <span class="chip warn">${t('admin.pending')}</span>`) : ''}</span>
+      ${m.status === 'pending' ? raw(html`<button class="btn small" data-ok="${m.id}">${t('act.approve')}</button><button class="btn small ghost" data-no="${m.id}">${t('act.reject')}</button>`)
+        : raw(html`<button class="btn small ghost" data-out="${m.id}">${t('admin.removeRole')}</button>`)}</div>`)) : raw(html`<p class="soft">${t('admin.noPeople')}</p>`)}</div>`);
+  const act = (attr, run) => p.querySelectorAll(`[data-${attr}]`).forEach((b) => (b.onclick = () => {
+    const m = members.find((x) => x.id === Number(b.dataset[attr]));
+    if (attr === 'out' && !confirm(t('admin.removePerson', { name: m.name, org: o.nameEn }))) return;
+    busy(b, async () => { await run(m); toast(t('act.saved')); reload(); await people(o, reload); });
+  }));
+  act('ok', (m) => api('POST', `/api/memberships/${m.id}/approve`, {}));
+  act('no', (m) => api('POST', `/api/memberships/${m.id}/reject`, {}));
+  act('out', (m) => api('POST', `/api/admin/users/${m.userId}/role`, { orgId: o.id, role: m.role, remove: true }));
 }
 
 async function settings(el, ctx) {

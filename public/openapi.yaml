@@ -55,6 +55,7 @@ components:
             - "no_page"
             - "not_found"
             - "not_yours"
+            - "org_in_use"
             - "rate_limited"
             - "role_disabled"
             - "signed_out"
@@ -341,6 +342,46 @@ paths:
           description: "OK"
         304:
           description: "Not modified (If-None-Match matched the ETag)"
+        default:
+          description: "Error"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/admin/orgs/{id}/edit":
+    post:
+      tags:
+        - "admin"
+      operationId: "post_admin_orgs_id_edit"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        200:
+          description: "OK"
+        default:
+          description: "Error"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/admin/orgs/{id}/remove":
+    post:
+      tags:
+        - "admin"
+      operationId: "post_admin_orgs_id_remove"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        200:
+          description: "OK"
         default:
           description: "Error"
           content:

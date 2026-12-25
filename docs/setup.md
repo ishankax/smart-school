@@ -48,7 +48,8 @@ Open **Lessons**, choose Grade 3 and EN to see the sample.
 2. Teachers create their own accounts. Under **Admin > Users**, choose **Edit** next to a person to give them a role
    in the school. Give at least one person the School admin role.
 
-Teachers can also ask to join with the school's number from the list.
+Teachers can also ask to join with the school's number from the list; approve them there under **People**. **Edit**
+renames a school, or removes it when it has no people, classes or documents.
 
 ## 5. Your own curriculum
 

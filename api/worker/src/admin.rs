@@ -6,6 +6,7 @@ use crate::facts::load_actor;
 use crate::http::{fail, ok, read_json, MAX_JSON};
 use crate::tri;
 use lms_core::can::Role;
+use lms_core::ident::norm_text;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use worker::{D1Database, Request, Response, Result, Router};
@@ -17,6 +18,8 @@ pub fn routes(r: Router<'_, Ctx>) -> Router<'_, Ctx> {
         .post_async("/api/admin/users/:id/edit", edit_user)
         .post_async("/api/admin/users/:id/role", set_role)
         .get_async("/api/admin/orgs", orgs)
+        .post_async("/api/admin/orgs/:id/edit", edit_org)
+        .post_async("/api/admin/orgs/:id/remove", remove_org)
         .get_async("/api/admin/audit", audit_list)
         .get_async("/api/admin/documents", documents)
 }
@@ -80,7 +83,7 @@ async fn disable(mut req: Request, cx: Cx) -> Result<Response> {
 async fn orgs(req: Request, cx: Cx) -> Result<Response> {
     tri!(admin(&req, &cx).await?);
     let rows = db(&cx)?
-        .prepare("SELECT o.id, o.type, o.parent_id AS parentId, o.name_en AS nameEn, o.name_si AS nameSi, o.status, \
+        .prepare("SELECT o.id, o.type, o.parent_id AS parentId, o.name_en AS nameEn, o.name_si AS nameSi, o.funding, o.status, \
                   (SELECT COUNT(*) FROM memberships m WHERE m.org_id = o.id AND m.status = 'active') AS members, \
                   (SELECT COUNT(*) FROM memberships m WHERE m.org_id = o.id AND m.status = 'pending') AS pending \
                   FROM orgs o ORDER BY o.id LIMIT 500")
@@ -88,6 +91,50 @@ async fn orgs(req: Request, cx: Cx) -> Result<Response> {
         .await?
         .results::<Value>()?;
     ok(&json!({ "orgs": rows }))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct EditOrg { name_en: String, #[serde(default)] name_si: String, funding: String }
+
+/// Rename an organisation or correct its funding type. The platform itself (org 1) is not editable here.
+async fn edit_org(mut req: Request, cx: Cx) -> Result<Response> {
+    let me = tri!(admin(&req, &cx).await?);
+    let Some(id) = user_id(&cx) else { return fail(400, "bad_input", "Bad organisation id.") };
+    let b: EditOrg = tri!(read_json(&mut req, MAX_JSON).await);
+    let (en, si) = (norm_text(&b.name_en), norm_text(&b.name_si));
+    if en.is_empty() || en.chars().count() > 120 || si.chars().count() > 120 || !matches!(b.funding.as_str(), "government" | "private") {
+        return fail(400, "bad_input", "Enter a name (up to 120 characters) and the funding type.");
+    }
+    let done: Option<Value> = db(&cx)?
+        .prepare("UPDATE orgs SET name_en = ?1, name_si = NULLIF(?2, ''), funding = ?3 WHERE id = ?4 AND type != 'platform' RETURNING id")
+        .bind(&[s(&en), s(&si), s(&b.funding), n(id)])?.first(None).await?;
+    if done.is_none() {
+        return fail(404, "not_found", "No such organisation.");
+    }
+    audit(&cx, me.id, "org.edit", &format!("org:{id}"), json!({ "nameEn": en, "nameSi": si, "funding": b.funding })).await?;
+    ok(&json!({ "ok": true }))
+}
+
+/// Only an unused organisation can go: nobody in it or waiting, no classes, documents or organisations under it.
+const ORG_UNUSED: &str = "NOT EXISTS (SELECT 1 FROM memberships WHERE org_id = ?1) AND NOT EXISTS (SELECT 1 FROM classes WHERE org_id = ?1) \
+    AND NOT EXISTS (SELECT 1 FROM documents WHERE org_id = ?1) AND NOT EXISTS (SELECT 1 FROM orgs WHERE parent_id = ?1)";
+
+async fn remove_org(req: Request, cx: Cx) -> Result<Response> {
+    let me = tri!(admin(&req, &cx).await?);
+    let Some(id) = user_id(&cx) else { return fail(400, "bad_input", "Bad organisation id.") };
+    let db = db(&cx)?;
+    let org: Option<Value> = db.prepare("SELECT type, name_en AS nameEn, name_si AS nameSi, funding FROM orgs WHERE id = ?1 AND type != 'platform'").bind(&[n(id)])?.first(None).await?;
+    let Some(org) = org else { return fail(404, "not_found", "No such organisation.") };
+    let out = db.batch(vec![
+        db.prepare(format!("DELETE FROM settings WHERE org_id = ?1 AND {ORG_UNUSED}")).bind(&[n(id)])?,
+        db.prepare(format!("DELETE FROM orgs WHERE id = ?1 AND type != 'platform' AND {ORG_UNUSED} RETURNING id")).bind(&[n(id)])?,
+    ]).await?;
+    if out[1].results::<Value>()?.is_empty() {
+        return fail(409, "org_in_use", "This school still has people, classes or documents.");
+    }
+    audit(&cx, me.id, "org.remove", &format!("org:{id}"), org).await?;
+    ok(&json!({ "ok": true }))
 }
 
 async fn audit_list(req: Request, cx: Cx) -> Result<Response> {
