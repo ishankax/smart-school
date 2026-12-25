@@ -33,6 +33,11 @@ My goal is a system a national school network can adopt. To talk about that, use
 | `mobile/` | Android app (Kotlin), not yet released |
 | `migrations/` | Database schema |
 
+## Run your own copy
+
+Follow [docs/setup.md](docs/setup.md). It runs on your computer without a Cloudflare account and includes a
+sample Grade 3 Maths curriculum in [sample/curriculum.sql](sample/curriculum.sql).
+
 ## Tests
 
 ```bash
@@ -43,6 +48,6 @@ cd api && cargo test --workspace --exclude lms-worker
 ## What is not included
 
 This is a snapshot of the source. Lesson content, textbooks, past papers, deployment scripts and account
-settings are not part of this repository. To run your own copy you need your own Cloudflare settings and content.
+settings are not part of this repository. A small sample curriculum is.
 
 Contributions are welcome: open an issue first. Translations and accessibility fixes are good places to start.

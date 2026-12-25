@@ -3,9 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "bash scripts/ct-build.sh all",
-    "dev": "ESCHOOL_DEV=1 ~/kiro/maildesk/node_modules/.bin/wrangler dev --local --port 8798",
-    "migrate:local": "~/kiro/maildesk/node_modules/.bin/wrangler d1 migrations apply eudora-lms --local",
-    "test:web": "node --test test/"
+    "build": "cd api/worker && worker-build --release",
+    "dev": "wrangler dev -c wrangler.self-host.toml --local --port 8798",
+    "migrate:local": "wrangler d1 migrations apply smart-school --local -c wrangler.self-host.toml",
+    "sample:local": "wrangler d1 execute smart-school --local --file sample/curriculum.sql -c wrangler.self-host.toml",
+    "test": "node --test test/*.js"
+  },
+  "devDependencies": {
+    "wrangler": "4.160.1"
   }
 }
