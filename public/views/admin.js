@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { t } from '../i18n.js';
 import { html, raw, busy, toast, errText, openSheet, closeSheet, formData } from '../ui.js';
 import { drawSettings } from './settings.js';
+import { readSchools } from '../school-import.js';
 
 const TABS = ['users', 'orgs', 'content', 'settings', 'library', 'payments', 'mail', 'security', 'audit'];
 const when = (s) => (s ? new Date(s * 1000).toLocaleString() : '-');
@@ -103,6 +104,7 @@ function onType(input, load) {
 
 async function orgs(el) {
   el.innerHTML = html`<div class="row" style="margin-bottom:12px"><button class="btn" id="new">${t('admin.newSchool')}</button>
+      <button class="btn ghost" id="import">${t('import.title')}</button>
       <input id="find" type="search" class="grow" placeholder="${t('admin.searchOrgs')}" aria-label="${t('admin.searchOrgs')}"></div>
     <div class="card" style="overflow-x:auto"><table><thead><tr><th>#</th><th>${t('admin.org')}</th><th>${t('admin.type')}</th>
     <th>${t('admin.members')}</th><th>${t('admin.pending')}</th><th></th></tr></thead><tbody></tbody></table>
@@ -129,6 +131,7 @@ async function orgs(el) {
   }
   const reload = () => load(q);
   el.querySelector('#new').onclick = () => schoolSheet(null, reload);
+  el.querySelector('#import').onclick = () => importSheet(reload);
   onType(el.querySelector('#find'), load);
   more.onclick = () => busy(more, () => load(q, next));
   body.onclick = (ev) => {
@@ -138,6 +141,52 @@ async function orgs(el) {
     if (b.dataset.org) schoolSheet(o, reload); else busy(b, () => people(o, reload));
   };
   await load('');
+}
+
+// Register many schools from a spreadsheet: read the file, show what would happen, save only when asked.
+function importSheet(reload) {
+  const p = openSheet(html`<h2>${t('import.title')}</h2><p class="soft">${t('import.lead')}</p>
+    <p><a href="/school-import.xlsx" download>${t('import.template')}</a></p>
+    <div class="field"><label for="sf">${t('import.file')}</label><input id="sf" type="file" accept=".xlsx,.csv"></div>
+    <p class="err" role="alert"></p><div id="plan" role="status"></div>`);
+  const file = p.querySelector('#sf'), err = p.querySelector('.err'), plan = p.querySelector('#plan');
+  // In parts of 1000, the most the server takes (few requests, because writes are limited per minute); `each` gets the answer and where the part starts.
+  const send = async (schools, check, each) => {
+    for (let i = 0; i < schools.length; i += 1000) each(await api('POST', '/api/admin/orgs/import', { schools: schools.slice(i, i + 1000), check }), i);
+  };
+  const lines = (title, list, line) => (list.length ? raw(html`<details><summary>${title}</summary><ul class="small" style="max-height:180px;overflow:auto">${list.slice(0, 200).map((x) =>
+    raw(html`<li>${t('import.row', { n: x.n })}: ${line(x)}</li>`))}${list.length > 200 ? raw(html`<li>+ ${list.length - 200}</li>`) : ''}</ul></details>`) : '');
+  file.onchange = () => busy(file, async () => {
+    plan.innerHTML = '';
+    if (!file.files[0]) return;
+    let read;
+    try { read = await readSchools(file.files[0]); } catch (e) { throw e.message.startsWith('import.') ? { message: t(e.message) } : e; }
+    const fresh = new Set();
+    await send(read.schools, true, (r, at) => r.new.forEach((i) => fresh.add(at + i)));
+    const add = read.schools.filter((_, i) => fresh.has(i));
+    const skip = [...read.schools.filter((_, i) => !fresh.has(i)), ...read.twins].sort((a, b) => a.n - b.n);
+    const gov = add.filter((x) => x.funding === 'government').length;
+    plan.innerHTML = html`<p><b>${t('import.new', { n: add.length })}</b> ${t('org.government')}: ${gov}. ${t('org.private')}: ${add.length - gov}.</p>
+      ${lines(t('import.see'), add, (x) => `${x.nameEn}${x.nameSi ? ` / ${x.nameSi}` : ''}`)}
+      ${lines(t('import.skipped', { n: skip.length }), skip, (x) => x.nameEn)}
+      ${lines(t('import.bad', { n: read.bad.length }), read.bad, (x) => `${x.nameEn ? `${x.nameEn}: ` : ''}${t(`import.why.${x.why}`)}`)}
+      ${add.length ? raw(html`<button class="btn" id="go" style="width:100%;margin-top:12px">${t('import.go', { n: add.length })}</button>`) : ''}`;
+    if (!add.length) return;
+    const go = plan.querySelector('#go');
+    go.onclick = () => busy(go, async () => {
+      file.disabled = true;
+      let done = 0;
+      try {
+        await send(add, false, (r) => { done += r.added; go.textContent = `${done} / ${add.length}`; });
+      } catch (e) {
+        plan.innerHTML = '';
+        file.value = '';
+        throw { message: `${errText(e)} ${t('import.partly', { n: done })}` };
+      } finally { file.disabled = false; reload(); }
+      closeSheet();
+      toast(t('import.done', { n: done }));
+    }, err);
+  }, err);
 }
 
 // Register a school (no `o`), or rename, correct or remove an existing school or class.

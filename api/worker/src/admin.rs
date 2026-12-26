@@ -19,6 +19,7 @@ pub fn routes(r: Router<'_, Ctx>) -> Router<'_, Ctx> {
         .post_async("/api/admin/users/:id/edit", edit_user)
         .post_async("/api/admin/users/:id/role", set_role)
         .get_async("/api/admin/orgs", orgs)
+        .post_async("/api/admin/orgs/import", import_orgs)
         .post_async("/api/admin/orgs/:id/edit", edit_org)
         .post_async("/api/admin/orgs/:id/remove", remove_org)
         .get_async("/api/admin/audit", audit_list)
@@ -123,6 +124,46 @@ async fn edit_org(mut req: Request, cx: Cx) -> Result<Response> {
     }
     audit(&cx, me.id, "org.edit", &format!("org:{id}"), json!({ "nameEn": en, "nameSi": si, "funding": b.funding })).await?;
     ok(&json!({ "ok": true }))
+}
+
+#[derive(Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ImportRow { name_en: String, #[serde(default)] name_si: String, funding: String }
+
+#[derive(Deserialize)]
+struct Import { schools: Vec<ImportRow>, #[serde(default)] check: bool }
+
+const IMPORT_MAX: usize = 1000;
+
+/// The rows of a JSON list (?1) whose English name no school has yet, so sending a list twice adds nothing twice.
+const IMPORT_NEW: &str = "(SELECT key AS i, json_extract(value, '$.nameEn') AS en, json_extract(value, '$.nameSi') AS si, json_extract(value, '$.funding') AS fu \
+    FROM json_each(?1)) WHERE lower(en) NOT IN (SELECT lower(name_en) FROM orgs WHERE type = 'school')";
+
+/// Registers up to 1000 schools at once. With `check` nothing is saved: the answer lists the positions that are new.
+async fn import_orgs(mut req: Request, cx: Cx) -> Result<Response> {
+    let me = tri!(admin(&req, &cx).await?);
+    let mut b: Import = tri!(read_json(&mut req, 16 * MAX_JSON).await);
+    for r in b.schools.iter_mut() {
+        (r.name_en, r.name_si) = (norm_text(&r.name_en), norm_text(&r.name_si));
+    }
+    let good = |r: &ImportRow| !r.name_en.is_empty() && r.name_en.chars().count() <= 120 && r.name_si.chars().count() <= 120 && matches!(r.funding.as_str(), "government" | "private");
+    if b.schools.is_empty() || b.schools.len() > IMPORT_MAX || !b.schools.iter().all(good) {
+        return fail(400, "bad_input", "Send 1 to 1000 schools, each with a name (up to 120 characters) and the funding type.");
+    }
+    let (db, rows) = (db(&cx)?, s(&serde_json::to_string(&b.schools)?));
+    if b.check {
+        #[derive(Deserialize)]
+        struct I { i: i64 }
+        let new: Vec<I> = db.prepare(format!("SELECT i FROM {IMPORT_NEW} ORDER BY i")).bind(&[rows])?.all().await?.results()?;
+        return ok(&json!({ "new": new.into_iter().map(|r| r.i).collect::<Vec<_>>() }));
+    }
+    let added: Vec<Value> = db
+        .prepare(format!("INSERT INTO orgs (type, parent_id, name_en, name_si, funding, created_by, created_at) \
+                          SELECT 'school', 1, en, NULLIF(si, ''), fu, ?2, ?3 FROM {IMPORT_NEW} GROUP BY lower(en) ORDER BY i RETURNING id"))
+        .bind(&[rows, n(me.id), n(crate::db::now())])?.all().await?.results()?;
+    let ids: Vec<i64> = added.iter().filter_map(|r| r["id"].as_i64().or(r["id"].as_f64().map(|v| v as i64))).collect();
+    audit(&cx, me.id, "org.import", "org:1", json!({ "added": ids.len(), "first": ids.iter().min(), "last": ids.iter().max() })).await?;
+    ok(&json!({ "added": ids.len() }))
 }
 
 /// Only an unused organisation can go: nobody in it or waiting, no classes, documents or organisations under it.

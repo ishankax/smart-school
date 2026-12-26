@@ -48,6 +48,9 @@ Open **Lessons**, choose Grade 3 and EN to see the sample.
 2. Teachers create their own accounts. Under **Admin > Users**, choose **Edit** next to a person to give them a role
    in the school. Give at least one person the School admin role.
 
+For many schools at once, choose **Import schools** there and pick an Excel (.xlsx) or CSV file. The page has an empty
+file to fill in, and shows what will be added before it saves anything.
+
 Teachers can also ask to join with the school's number from the list; approve them there under **People**. **Edit**
 renames a school, or removes it when it has no people, classes or documents.
 

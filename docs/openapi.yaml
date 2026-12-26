@@ -388,6 +388,20 @@ paths:
             "application/json":
               schema:
                 "$ref": "#/components/schemas/Error"
+  "/api/admin/orgs/import":
+    post:
+      tags:
+        - "admin"
+      operationId: "post_admin_orgs_import"
+      responses:
+        200:
+          description: "OK"
+        default:
+          description: "Error"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
   "/api/admin/payments":
     get:
       tags:
