@@ -236,6 +236,8 @@
   "import.undo": "Undo",
   "import.undoConfirm": "Remove the {n} schools imported on {date}? Schools that have people, classes or documents are kept. To get the removed ones back, import the file again.",
   "import.undone": "Schools removed: {n}.",
+  "export.title": "Export schools",
+  "export.done": "Schools in the file: {n}.",
   "import.noName": "No \"Name in English\" heading was found in the first rows.",
   "import.empty": "There are no schools in this file.",
   "import.big": "This file is over 5 MB. Split it into smaller files.",

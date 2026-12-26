@@ -51,6 +51,7 @@ Open **Lessons**, choose Grade 3 and EN to see the sample.
 For many schools at once, choose **Import schools** there and pick an Excel (.xlsx) or CSV file. The page has an empty
 file to fill in, and shows what will be added before it saves anything. **Undo** in the same window removes the
 schools of an import again, except those already in use.
+**Export schools** saves the whole list as an Excel file that can be imported again.
 
 Teachers can also ask to join with the school's number from the list; approve them there under **People**. **Edit**
 renames a school, or removes it when it has no people, classes or documents.

@@ -4,6 +4,7 @@ import { t } from '../i18n.js';
 import { html, raw, busy, toast, errText, openSheet, closeSheet, formData } from '../ui.js';
 import { drawSettings } from './settings.js';
 import { readSchools } from '../school-import.js';
+import { schoolsFile } from '../school-export.js';
 
 const TABS = ['users', 'orgs', 'content', 'settings', 'library', 'payments', 'mail', 'security', 'audit'];
 const when = (s) => (s ? new Date(s * 1000).toLocaleString() : '-');
@@ -105,6 +106,7 @@ function onType(input, load) {
 async function orgs(el) {
   el.innerHTML = html`<div class="row" style="margin-bottom:12px"><button class="btn" id="new">${t('admin.newSchool')}</button>
       <button class="btn ghost" id="import">${t('import.title')}</button>
+      <button class="btn ghost" id="export">${t('export.title')}</button>
       <input id="find" type="search" class="grow" placeholder="${t('admin.searchOrgs')}" aria-label="${t('admin.searchOrgs')}"></div>
     <div class="card" style="overflow-x:auto"><table><thead><tr><th>#</th><th>${t('admin.org')}</th><th>${t('admin.type')}</th>
     <th>${t('admin.members')}</th><th>${t('admin.pending')}</th><th></th></tr></thead><tbody></tbody></table>
@@ -132,6 +134,23 @@ async function orgs(el) {
   const reload = () => load(q);
   el.querySelector('#new').onclick = () => schoolSheet(null, reload);
   el.querySelector('#import').onclick = () => importSheet(reload);
+  const out = el.querySelector('#export');
+  out.onclick = () => busy(out, async () => {
+    const all = [];
+    let cursor;
+    do {
+      const r = await orgPage('', cursor);
+      all.push(...r.orgs.filter((o) => o.type === 'school'));
+      cursor = r.nextCursor;
+    } while (cursor);
+    if (!all.length) return toast(t('admin.noOrgs'));
+    const a = document.createElement('a'), d = new Date();
+    a.href = URL.createObjectURL(await schoolsFile(all));
+    a.download = `schools-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.xlsx`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    toast(t('export.done', { n: all.length }));
+  });
   onType(el.querySelector('#find'), load);
   more.onclick = () => busy(more, () => load(q, next));
   body.onclick = (ev) => {
