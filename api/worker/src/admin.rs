@@ -20,6 +20,8 @@ pub fn routes(r: Router<'_, Ctx>) -> Router<'_, Ctx> {
         .post_async("/api/admin/users/:id/role", set_role)
         .get_async("/api/admin/orgs", orgs)
         .post_async("/api/admin/orgs/import", import_orgs)
+        .get_async("/api/admin/orgs/imports", imports)
+        .post_async("/api/admin/orgs/imports/:id/undo", undo_import)
         .post_async("/api/admin/orgs/:id/edit", edit_org)
         .post_async("/api/admin/orgs/:id/remove", remove_org)
         .get_async("/api/admin/audit", audit_list)
@@ -131,7 +133,7 @@ async fn edit_org(mut req: Request, cx: Cx) -> Result<Response> {
 struct ImportRow { name_en: String, #[serde(default)] name_si: String, funding: String }
 
 #[derive(Deserialize)]
-struct Import { schools: Vec<ImportRow>, #[serde(default)] check: bool }
+struct Import { schools: Vec<ImportRow>, #[serde(default)] check: bool, #[serde(default)] import: Option<String> }
 
 const IMPORT_MAX: usize = 1000;
 
@@ -139,7 +141,12 @@ const IMPORT_MAX: usize = 1000;
 const IMPORT_NEW: &str = "(SELECT key AS i, json_extract(value, '$.nameEn') AS en, json_extract(value, '$.nameSi') AS si, json_extract(value, '$.funding') AS fu \
     FROM json_each(?1)) WHERE lower(en) NOT IN (SELECT lower(name_en) FROM orgs WHERE type = 'school')";
 
+fn import_id(v: &str) -> bool {
+    v.len() == 16 && v.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
 /// Registers up to 1000 schools at once. With `check` nothing is saved: the answer lists the positions that are new.
+/// The answer names the import; sending that name with the next part keeps a long list together as one import.
 async fn import_orgs(mut req: Request, cx: Cx) -> Result<Response> {
     let me = tri!(admin(&req, &cx).await?);
     let mut b: Import = tri!(read_json(&mut req, 16 * MAX_JSON).await);
@@ -150,6 +157,10 @@ async fn import_orgs(mut req: Request, cx: Cx) -> Result<Response> {
     if b.schools.is_empty() || b.schools.len() > IMPORT_MAX || !b.schools.iter().all(good) {
         return fail(400, "bad_input", "Send 1 to 1000 schools, each with a name (up to 120 characters) and the funding type.");
     }
+    let import = b.import.take().unwrap_or_else(|| hex::encode(crate::ctx::random::<8>()));
+    if !import_id(&import) {
+        return fail(400, "bad_input", "Bad import id.");
+    }
     let (db, rows) = (db(&cx)?, s(&serde_json::to_string(&b.schools)?));
     if b.check {
         #[derive(Deserialize)]
@@ -158,12 +169,12 @@ async fn import_orgs(mut req: Request, cx: Cx) -> Result<Response> {
         return ok(&json!({ "new": new.into_iter().map(|r| r.i).collect::<Vec<_>>() }));
     }
     let added: Vec<Value> = db
-        .prepare(format!("INSERT INTO orgs (type, parent_id, name_en, name_si, funding, created_by, created_at) \
-                          SELECT 'school', 1, en, NULLIF(si, ''), fu, ?2, ?3 FROM {IMPORT_NEW} GROUP BY lower(en) ORDER BY i RETURNING id"))
-        .bind(&[rows, n(me.id), n(crate::db::now())])?.all().await?.results()?;
+        .prepare(format!("INSERT INTO orgs (type, parent_id, name_en, name_si, funding, created_by, created_at, import_id) \
+                          SELECT 'school', 1, en, NULLIF(si, ''), fu, ?2, ?3, ?4 FROM {IMPORT_NEW} GROUP BY lower(en) ORDER BY i RETURNING id"))
+        .bind(&[rows, n(me.id), n(crate::db::now()), s(&import)])?.all().await?.results()?;
     let ids: Vec<i64> = added.iter().filter_map(|r| r["id"].as_i64().or(r["id"].as_f64().map(|v| v as i64))).collect();
-    audit(&cx, me.id, "org.import", "org:1", json!({ "added": ids.len(), "first": ids.iter().min(), "last": ids.iter().max() })).await?;
-    ok(&json!({ "added": ids.len() }))
+    audit(&cx, me.id, "org.import", "org:1", json!({ "import": import, "added": ids.len(), "first": ids.iter().min(), "last": ids.iter().max() })).await?;
+    ok(&json!({ "added": ids.len(), "import": import }))
 }
 
 /// Only an unused organisation can go: nobody in it or waiting, no classes, documents or organisations under it.
@@ -185,6 +196,41 @@ async fn remove_org(req: Request, cx: Cx) -> Result<Response> {
     }
     audit(&cx, me.id, "org.remove", &format!("org:{id}"), org).await?;
     ok(&json!({ "ok": true }))
+}
+
+/// ORG_UNUSED for every school `o` of a query, not one numbered school.
+fn each_unused() -> String {
+    ORG_UNUSED.replace("?1", "o.id")
+}
+
+/// The latest imports that still have schools; `unused` counts the schools an undo would remove.
+async fn imports(req: Request, cx: Cx) -> Result<Response> {
+    tri!(admin(&req, &cx).await?);
+    let rows: Vec<Value> = db(&cx)?
+        .prepare(format!("SELECT o.import_id AS id, MIN(o.created_at) AS at, COUNT(*) AS schools, SUM({}) AS unused FROM orgs o \
+                          WHERE o.import_id IS NOT NULL GROUP BY o.import_id ORDER BY at DESC, MIN(o.id) DESC LIMIT 20", each_unused()))
+        .all().await?.results()?;
+    ok(&json!({ "imports": rows }))
+}
+
+/// Removes the schools of one import, all in one step, except those that are in use by now.
+async fn undo_import(req: Request, cx: Cx) -> Result<Response> {
+    let me = tri!(admin(&req, &cx).await?);
+    let Some(id) = cx.param("id").filter(|v| import_id(v)).cloned() else { return fail(400, "bad_input", "Bad import id.") };
+    let (db, rule) = (db(&cx)?, each_unused());
+    let out = db.batch(vec![
+        db.prepare(format!("DELETE FROM settings WHERE org_id IN (SELECT o.id FROM orgs o WHERE o.import_id = ?1 AND {rule})")).bind(&[s(&id)])?,
+        db.prepare(format!("DELETE FROM orgs AS o WHERE o.import_id = ?1 AND {rule} RETURNING id")).bind(&[s(&id)])?,
+        db.prepare("SELECT id FROM orgs WHERE import_id = ?1").bind(&[s(&id)])?,
+    ]).await?;
+    let (removed, kept) = (out[1].results::<Value>()?.len(), out[2].results::<Value>()?.len());
+    if removed + kept == 0 {
+        return fail(404, "not_found", "No such import.");
+    }
+    if removed > 0 {
+        audit(&cx, me.id, "org.import.undo", "org:1", json!({ "import": id, "removed": removed, "kept": kept })).await?;
+    }
+    ok(&json!({ "removed": removed, "kept": kept }))
 }
 
 async fn audit_list(req: Request, cx: Cx) -> Result<Response> {

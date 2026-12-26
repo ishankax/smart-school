@@ -402,6 +402,42 @@ paths:
             "application/json":
               schema:
                 "$ref": "#/components/schemas/Error"
+  "/api/admin/orgs/imports":
+    get:
+      tags:
+        - "admin"
+      operationId: "get_admin_orgs_imports"
+      responses:
+        200:
+          description: "OK"
+        304:
+          description: "Not modified (If-None-Match matched the ETag)"
+        default:
+          description: "Error"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/admin/orgs/imports/{id}/undo":
+    post:
+      tags:
+        - "admin"
+      operationId: "post_admin_orgs_imports_id_undo"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        200:
+          description: "OK"
+        default:
+          description: "Error"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
   "/api/admin/payments":
     get:
       tags:

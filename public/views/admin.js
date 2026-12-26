@@ -148,12 +148,35 @@ function importSheet(reload) {
   const p = openSheet(html`<h2>${t('import.title')}</h2><p class="soft">${t('import.lead')}</p>
     <p><a href="/school-import.xlsx" download>${t('import.template')}</a></p>
     <div class="field"><label for="sf">${t('import.file')}</label><input id="sf" type="file" accept=".xlsx,.csv"></div>
-    <p class="err" role="alert"></p><div id="plan" role="status"></div>`);
+    <p class="err" role="alert"></p><div id="plan" role="status"></div><div id="past"></div>`);
   const file = p.querySelector('#sf'), err = p.querySelector('.err'), plan = p.querySelector('#plan');
   // In parts of 1000, the most the server takes (few requests, because writes are limited per minute); `each` gets the answer and where the part starts.
   const send = async (schools, check, each) => {
-    for (let i = 0; i < schools.length; i += 1000) each(await api('POST', '/api/admin/orgs/import', { schools: schools.slice(i, i + 1000), check }), i);
+    let id;
+    for (let i = 0; i < schools.length; i += 1000) {
+      const r = await api('POST', '/api/admin/orgs/import', { schools: schools.slice(i, i + 1000), check, import: id });
+      id = r.import;
+      each(r, i);
+    }
   };
+  const past = async () => {
+    const { imports } = await api('GET', '/api/admin/orgs/imports');
+    const box = p.querySelector('#past');
+    box.innerHTML = imports.length ? html`<h3 style="margin-top:18px">${t('import.past')}</h3>${imports.map((x) => raw(html`<div class="row" style="justify-content:space-between;margin-top:8px">
+      <span>${when(x.at)}<br><span class="small soft">${t('import.count', { n: x.schools })}${x.unused < x.schools ? ` ${t('import.used', { n: x.schools - x.unused })}` : ''}</span></span>
+      ${x.unused ? raw(html`<button class="btn small ghost" data-undo="${x.id}">${t('import.undo')}</button>`) : ''}</div>`))}` : '';
+    box.querySelectorAll('[data-undo]').forEach((b) => {
+      const x = imports.find((i) => i.id === b.dataset.undo);
+      b.onclick = () => confirm(t('import.undoConfirm', { n: x.unused, date: when(x.at) })) && busy(b, async () => {
+        const r = await api('POST', `/api/admin/orgs/imports/${x.id}/undo`);
+        toast(`${t('import.undone', { n: r.removed })}${r.kept ? ` ${t('import.used', { n: r.kept })}` : ''}`);
+        plan.innerHTML = ''; // the check of a chosen file is out of date now
+        file.value = '';
+        await Promise.all([past(), reload()]);
+      }, err);
+    });
+  };
+  past().catch((e) => { err.textContent = errText(e); });
   const lines = (title, list, line) => (list.length ? raw(html`<details><summary>${title}</summary><ul class="small" style="max-height:180px;overflow:auto">${list.slice(0, 200).map((x) =>
     raw(html`<li>${t('import.row', { n: x.n })}: ${line(x)}</li>`))}${list.length > 200 ? raw(html`<li>+ ${list.length - 200}</li>`) : ''}</ul></details>`) : '');
   file.onchange = () => busy(file, async () => {
@@ -182,7 +205,7 @@ function importSheet(reload) {
         plan.innerHTML = '';
         file.value = '';
         throw { message: `${errText(e)} ${t('import.partly', { n: done })}` };
-      } finally { file.disabled = false; reload(); }
+      } finally { file.disabled = false; reload(); past().catch(() => {}); }
       closeSheet();
       toast(t('import.done', { n: done }));
     }, err);

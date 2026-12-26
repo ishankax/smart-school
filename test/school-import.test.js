@@ -46,8 +46,31 @@ test('the server adds only names no school has, and never the same list twice', 
   const insert = flat(rs.match(/"(INSERT INTO orgs \(type, parent_id, name_en, name_si, funding[^"]+)"/)[1]).replace('{IMPORT_NEW}', from);
   const db = new DatabaseSync(':memory:');
   for (const f of readdirSync(new URL('migrations/', root)).sort()) db.exec(`BEGIN;${readFileSync(new URL(`migrations/${f}`, root), 'utf8')};COMMIT;`);
-  const add = (...names) => db.prepare(insert).all(JSON.stringify(names.map((nameEn) => ({ nameEn, nameSi: '', funding: 'private' }))), 1, 0).length;
+  const add = (...names) => db.prepare(insert).all(JSON.stringify(names.map((nameEn) => ({ nameEn, nameSi: '', funding: 'private' }))), 1, 0, 'a').length;
   assert.equal(add('Zeta', 'Alpha', 'ALPHA'), 2);
   assert.equal(add('zeta', 'Alpha', 'Smart School', "O'Brien \"x\""), 2); // the platform's own name is not a school
   assert.deepEqual(db.prepare("SELECT name_en, name_si, funding, parent_id FROM orgs WHERE type = 'school' ORDER BY id LIMIT 1").get().name_si, null);
+});
+
+test('undo removes the unused schools of one import only, and finds them by index', () => {
+  const rs = readFileSync(new URL('api/worker/src/admin.rs', root), 'utf8').replace(/\\\n\s*/g, '');
+  const rule = rs.match(/const ORG_UNUSED: &str = "([^"]+)"/)[1].replaceAll('?1', 'o.id');
+  const sql = (start) => rs.match(new RegExp(`"(${start}[^"]+)"`))[1].replace(/\{(rule)?\}/, rule);
+  const db = new DatabaseSync(':memory:');
+  for (const f of readdirSync(new URL('migrations/', root)).sort()) db.exec(`BEGIN;${readFileSync(new URL(`migrations/${f}`, root), 'utf8')};COMMIT;`);
+  db.exec(`INSERT INTO users (id, name, secret_hash, salt, secret_kind, created_at) VALUES (1, 'A', 'x', 'x', 'password', 0);
+    INSERT INTO orgs (id, type, parent_id, name_en, created_at, import_id) VALUES (10, 'school', 1, 'By hand', 0, NULL), (11, 'school', 1, 'Unused', 5, 'a'),
+      (12, 'school', 1, 'In use', 5, 'a'), (13, 'school', 1, 'Other import', 6, 'b');
+    INSERT INTO memberships (user_id, org_id, role, created_at) VALUES (1, 12, 'teacher', 0);
+    INSERT INTO settings (org_id, key, value, updated_at) VALUES (11, 'k', '1', 0), (12, 'k', '1', 0), (13, 'k', '1', 0);`);
+  const list = () => db.prepare(sql('SELECT o.import_id')).all().map((x) => [x.id, x.schools, x.unused]);
+  assert.deepEqual(list(), [['b', 1, 1], ['a', 2, 1]]);
+  const remove = sql('DELETE FROM orgs AS o');
+  const plan = db.prepare(`EXPLAIN QUERY PLAN ${remove}`).all('a').map((x) => x.detail).join('\n');
+  assert.doesNotMatch(plan, /SCAN (documents|memberships|classes)/);
+  db.prepare(sql('DELETE FROM settings WHERE org_id IN')).run('a');
+  assert.deepEqual(db.prepare(remove).all('a').map((x) => x.id), [11]);
+  assert.deepEqual(db.prepare('SELECT id FROM orgs ORDER BY id').all().map((x) => x.id), [1, 10, 12, 13]);
+  assert.deepEqual(db.prepare('SELECT org_id AS id FROM settings ORDER BY org_id').all().map((x) => x.id), [12, 13]);
+  assert.deepEqual(list(), [['b', 1, 1], ['a', 1, 0]]);
 });
