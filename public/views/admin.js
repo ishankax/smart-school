@@ -1,7 +1,7 @@
 // Platform admin: users (search, switch off, reset secret), orgs, platform settings, library uploads, audit log.
 import { api } from '../api.js';
 import { t } from '../i18n.js';
-import { html, raw, busy, toast, openSheet, closeSheet, formData } from '../ui.js';
+import { html, raw, busy, toast, errText, openSheet, closeSheet, formData } from '../ui.js';
 import { drawSettings } from './settings.js';
 
 const TABS = ['users', 'orgs', 'content', 'settings', 'library', 'payments', 'mail', 'security', 'audit'];
@@ -48,8 +48,9 @@ const ROLES = ['student', 'parent', 'teacher', 'school_admin', 'principal', 'zon
 
 // Edit one person: name, grade and language, and every role they hold in any organisation.
 async function editUser(id, reload) {
-  const [d, o] = await Promise.all([api('GET', `/api/admin/users/${id}`), api('GET', '/api/admin/orgs')]);
+  const [d, o] = await Promise.all([api('GET', `/api/admin/users/${id}`), orgPage('')]);
   const u = d.user;
+  const options = (list) => list.map((x) => html`<option value="${x.id}">${x.nameEn} (${x.id})</option>`).join('');
   const p = openSheet(html`<h2>${u.name}</h2>
     <form id="ed"><div class="field"><label for="ed-n">${t('auth.name')}</label><input id="ed-n" name="name" required maxlength="80" value="${u.name}"></div>
       <div class="row"><div class="field grow"><label for="ed-g">${t('admin.grade')}</label><select id="ed-g" name="grade"><option value="">-</option>
@@ -61,7 +62,8 @@ async function editUser(id, reload) {
     <div class="list">${d.roles.length ? d.roles.map((r) => raw(html`<div class="row"><span class="grow"><b>${t(`role.${r.role}`)}</b> · ${r.orgName}
       ${r.status === 'pending' ? raw(html` <span class="chip warn">${t('admin.pending')}</span>`) : ''}</span>
       <button type="button" class="btn small ghost" data-rm="${r.orgId}|${r.role}">${t('admin.removeRole')}</button></div>`)) : raw(html`<p class="soft">${t('admin.noRoles')}</p>`)}</div>
-    <form id="add" class="row" style="margin-top:10px"><select name="org" aria-label="${t('admin.org')}" class="grow">${o.orgs.map((x) => raw(html`<option value="${x.id}">${x.nameEn || x.name}</option>`))}</select>
+    <input type="search" id="of" placeholder="${t('admin.searchOrgs')}" aria-label="${t('admin.searchOrgs')}" style="width:100%;margin-top:10px">
+    <form id="add" class="row" style="margin-top:10px"><select name="org" required aria-label="${t('admin.org')}" class="grow">${raw(options(o.orgs))}</select>
       <select name="role" aria-label="${t('admin.role')}">${ROLES.map((r) => raw(html`<option value="${r}">${t(`role.${r}`)}</option>`))}</select>
       <button class="btn small">${t('admin.addRole')}</button></form>`);
   const again = () => { reload(); editUser(id, reload); };
@@ -71,6 +73,8 @@ async function editUser(id, reload) {
   const role = (b, orgId, r, remove) => busy(b, async () => { await api('POST', `/api/admin/users/${id}/role`, { orgId, role: r, remove }); toast(t('act.saved')); again(); });
   p.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { const [org, r] = b.dataset.rm.split('|'); role(b, Number(org), r, true); }));
   const add = p.querySelector('#add');
+  let turn = 0;
+  onType(p.querySelector('#of'), async (q) => { const mine = ++turn; const r = await orgPage(q); if (mine === turn) add.org.innerHTML = options(r.orgs); });
   add.onsubmit = (ev) => { ev.preventDefault(); role(ev.submitter, Number(add.org.value), add.role.value, false); };
 }
 
@@ -89,28 +93,55 @@ function resetSecret(id, pin) {
   };
 }
 
+const orgPage = (q, cursor) => api('GET', `/api/admin/orgs?limit=100&q=${encodeURIComponent(q)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+
+// Runs `load(text)` shortly after typing stops.
+function onType(input, load) {
+  let timer;
+  input.oninput = () => { clearTimeout(timer); timer = setTimeout(() => load(input.value.trim()).catch((e) => toast(errText(e))), 300); };
+}
+
 async function orgs(el) {
-  const r = await api('GET', '/api/admin/orgs');
-  const reload = () => orgs(el);
   el.innerHTML = html`<div class="row" style="margin-bottom:12px"><button class="btn" id="new">${t('admin.newSchool')}</button>
       <input id="find" type="search" class="grow" placeholder="${t('admin.searchOrgs')}" aria-label="${t('admin.searchOrgs')}"></div>
     <div class="card" style="overflow-x:auto"><table><thead><tr><th>#</th><th>${t('admin.org')}</th><th>${t('admin.type')}</th>
-    <th>${t('admin.members')}</th><th>${t('admin.pending')}</th><th></th></tr></thead><tbody>${r.orgs.map((o) => raw(html`<tr data-find="${`${o.id} ${o.nameEn} ${o.nameSi || ''}`.toLowerCase()}">
+    <th>${t('admin.members')}</th><th>${t('admin.pending')}</th><th></th></tr></thead><tbody></tbody></table>
+    <p class="soft" id="none" role="status" hidden>${t('admin.noOrgs')}</p></div><div style="margin-top:12px" hidden><button class="btn ghost" id="more">${t('admin.more')}</button></div>`;
+  const body = el.querySelector('tbody'), more = el.querySelector('#more');
+  let q = '', next = null, turn = 0;
+  const shown = new Map();
+  async function load(text, cursor) {
+    q = text;
+    const mine = ++turn;
+    const r = await orgPage(q, cursor);
+    if (mine !== turn) return; // a newer search has started
+    if (!cursor) { shown.clear(); body.innerHTML = ''; }
+    r.orgs.forEach((o) => shown.set(o.id, o));
+    next = r.nextCursor;
+    more.parentElement.hidden = !next;
+    el.querySelector('#none').hidden = shown.size > 0;
+    body.insertAdjacentHTML('beforeend', r.orgs.map((o) => html`<tr>
     <td>${o.id}</td><td><b>${o.nameSi || o.nameEn}</b>${o.nameSi ? raw(html`<div class="small soft">${o.nameEn}</div>`) : ''}</td>
     <td>${t(`org.${o.type}`)}${o.type === 'school' ? raw(html`<div class="small soft">${t(`org.${o.funding}`)}</div>`) : ''}</td>
     <td>${o.members}</td><td>${o.pending ? raw(html`<span class="chip warn">${o.pending}</span>`) : 0}</td>
     <td>${o.type === 'platform' ? '' : raw(html`<div class="row"><button class="btn small ghost" data-people="${o.id}" aria-label="${t('admin.people')}: ${o.nameEn}">${t('admin.people')}</button>
-      <button class="btn small" data-org="${o.id}" aria-label="${t('admin.edit')}: ${o.nameEn}">${t('admin.edit')}</button></div>`)}</td></tr>`))}</tbody></table></div>`;
-  const byId = (id) => r.orgs.find((o) => o.id === Number(id));
-  el.querySelector('#new').onclick = () => schoolSheet(null, r.orgs, reload);
-  el.querySelector('#find').oninput = (ev) => { const q = ev.target.value.trim().toLowerCase();
-    el.querySelectorAll('[data-find]').forEach((row) => (row.hidden = !row.dataset.find.includes(q))); };
-  el.querySelectorAll('[data-org]').forEach((b) => (b.onclick = () => schoolSheet(byId(b.dataset.org), r.orgs, reload)));
-  el.querySelectorAll('[data-people]').forEach((b) => (b.onclick = () => busy(b, () => people(byId(b.dataset.people), reload))));
+      <button class="btn small" data-org="${o.id}" aria-label="${t('admin.edit')}: ${o.nameEn}">${t('admin.edit')}</button></div>`)}</td></tr>`).join(''));
+  }
+  const reload = () => load(q);
+  el.querySelector('#new').onclick = () => schoolSheet(null, reload);
+  onType(el.querySelector('#find'), load);
+  more.onclick = () => busy(more, () => load(q, next));
+  body.onclick = (ev) => {
+    const b = ev.target.closest('[data-org],[data-people]');
+    if (!b) return;
+    const o = shown.get(Number(b.dataset.org || b.dataset.people));
+    if (b.dataset.org) schoolSheet(o, reload); else busy(b, () => people(o, reload));
+  };
+  await load('');
 }
 
 // Register a school (no `o`), or rename, correct or remove an existing school or class.
-function schoolSheet(o, all, reload) {
+function schoolSheet(o, reload) {
   const p = openSheet(html`<h2>${o ? o.nameEn : t('admin.newSchool')}</h2><p class="soft">${o ? '' : t('admin.newSchoolLead')}</p>
     <form id="f"><div class="field"><label for="ne">${t('org.nameEn')}</label><input id="ne" name="nameEn" required maxlength="120" value="${o?.nameEn || ''}"></div>
       <div class="field"><label for="ns">${t('org.nameSi')}</label><input id="ns" name="nameSi" maxlength="120" value="${o?.nameSi || ''}"></div>
@@ -125,10 +156,12 @@ function schoolSheet(o, all, reload) {
   f.onsubmit = (ev) => {
     ev.preventDefault();
     const d = formData(f);
-    const same = (x) => x.id !== o?.id && x.type === 'school' && x.nameEn.trim().toLowerCase() === d.nameEn.trim().toLowerCase();
-    const twin = (!o || o.type === 'school') && all.find(same);
-    if (twin && !confirm(t('admin.sameName', { id: twin.id }))) return;
     busy(ev.submitter, async () => {
+      if (!o || o.type === 'school') {
+        const same = await api('GET', `/api/admin/orgs?name=${encodeURIComponent(d.nameEn)}`);
+        const twin = same.orgs.find((x) => x.id !== o?.id && x.type === 'school');
+        if (twin && !confirm(t('admin.sameName', { id: twin.id }))) return;
+      }
       await api('POST', o ? `/api/admin/orgs/${o.id}/edit` : '/api/orgs', o ? d : { type: 'school', ...d });
       await done();
     }, err);

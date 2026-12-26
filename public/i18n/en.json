@@ -217,6 +217,7 @@
   "admin.newSchool": "Register a school",
   "admin.newSchoolLead": "Afterwards, give someone the School admin role: Users, Edit, Add role. Teachers join with the school's number from this list.",
   "admin.searchOrgs": "Search by name or number",
+  "admin.noOrgs": "Nothing found.",
   "admin.people": "People",
   "admin.noPeople": "Nobody is here yet.",
   "admin.removePerson": "Take {name} out of {org}? Their account and work stay.",

@@ -4,6 +4,7 @@ use crate::ctx::{db, Ctx, Cx};
 use crate::db::{n, s};
 use crate::facts::load_actor;
 use crate::http::{fail, ok, read_json, MAX_JSON};
+use crate::paging::{fetch, page_of, with_next, List};
 use crate::tri;
 use lms_core::can::Role;
 use lms_core::ident::norm_text;
@@ -80,17 +81,25 @@ async fn disable(mut req: Request, cx: Cx) -> Result<Response> {
     ok(&json!({ "ok": true }))
 }
 
+/// Schools and classes by number. `q` finds part of a name or the exact number (instr, as D1 caps LIKE patterns at
+/// 50 bytes, about 16 Sinhala letters); `name` finds the exact English name.
+const ORG_FROM: &str = "orgs o WHERE (?1 = '' OR CAST(o.id AS TEXT) = ?1 OR instr(lower(o.name_en), lower(?1)) OR instr(lower(COALESCE(o.name_si, '')), lower(?1))) \
+    AND (?2 = '' OR lower(o.name_en) = lower(?2))";
+
 async fn orgs(req: Request, cx: Cx) -> Result<Response> {
     tri!(admin(&req, &cx).await?);
-    let rows = db(&cx)?
-        .prepare("SELECT o.id, o.type, o.parent_id AS parentId, o.name_en AS nameEn, o.name_si AS nameSi, o.funding, o.status, \
-                  (SELECT COUNT(*) FROM memberships m WHERE m.org_id = o.id AND m.status = 'active') AS members, \
-                  (SELECT COUNT(*) FROM memberships m WHERE m.org_id = o.id AND m.status = 'pending') AS pending \
-                  FROM orgs o ORDER BY o.id LIMIT 500")
-        .all()
-        .await?
-        .results::<Value>()?;
-    ok(&json!({ "orgs": rows }))
+    let list = List {
+        cols: "o.id, o.type, o.parent_id AS parentId, o.name_en AS nameEn, o.name_si AS nameSi, o.funding, o.status, \
+               (SELECT COUNT(*) FROM memberships m WHERE m.org_id = o.id AND m.status = 'active') AS members, \
+               (SELECT COUNT(*) FROM memberships m WHERE m.org_id = o.id AND m.status = 'pending') AS pending",
+        from: ORG_FROM,
+        keys: &["o.id"],
+        old_limit: 500,
+    };
+    let pg = match page_of(&req, &list) { Ok(p) => p, Err(e) => return e };
+    let text = |k| s(&norm_text(&query(&req, k).unwrap_or_default()));
+    let (rows, next) = fetch(&cx, &list, vec![text("q"), text("name")], &pg).await?;
+    ok(&with_next(json!({ "orgs": rows }), &pg, next))
 }
 
 #[derive(Deserialize)]
